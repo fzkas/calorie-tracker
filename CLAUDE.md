@@ -8,13 +8,29 @@ exact manual checks for the phone.
 ## Architecture
 - **Rust core** (`core/*`, Cargo workspace at the repo root) owns everything that isn't UI: the SQLite DB
   and migrations, nutrition math, search, food providers and export/import. It is pure and testable on desktop.
+- **`core/domain` (`ct-domain`)**: pure functions with no dependencies: `Day` (local date), units, `Nutrients`,
+  energy (BMR/TDEE/target with guardrails), macros, EMA weight trend, adaptive TDEE, plausibility checks,
+  recipe math, and the data model (`model.rs`). Results carry their inputs so the UI can explain them.
+- **`core/store` (`ct-store`)**: rusqlite (bundled SQLite). One `Store` with repository methods split by
+  table (`foods.rs`, `log.rs`, `meals.rs`, `goals.rs`, `weights.rs`, `settings.rs`).
+  Migrations: `core/store/migrations/000N_*.sql`, listed in `migrations.rs`, tracked by `user_version`.
+  **Never edit a shipped migration; add a new one.** A DB newer than the app is refused (`SchemaTooNew`).
 - **`core/ffi` (`ct-ffi`)** is the only API the app sees: a thin UniFFI facade (proc-macros, no UDL).
-  Kotlin package: `app.calorietracker.core` (set in `core/ffi/uniffi.toml`).
+  `Core` object (holds `Mutex<Store>`), `CoreError` → Kotlin `CoreException`. Don't name an error field
+  `message` (it clashes with `Throwable.message`). Kotlin package `app.calorietracker.core`, read
+  automatically from `core/ffi/uniffi.toml`.
 - **Android app** (`android/`) is a thin Compose UI that calls the generated bindings through JNA.
   Generated code is in `android/app/build/generated/uniffi/kotlin`. The `.so` files go in
   `android/app/src/main/jniLibs`. Both are build outputs and are not committed.
-- Planned crates: `domain` (pure functions), `store` (rusqlite + rusqlite_migration), `search`, `providers`
-  (`FoodProvider` trait: local/USDA/OFF), `backup`, plus `tools/usda-import`.
+- Planned crates: `search`, `providers` (`FoodProvider` trait: local/USDA/OFF), `backup`, `tools/usda-import`.
+
+## Data rules
+- Food nutrients are per 100 g. Log entries store a frozen absolute snapshot (editing/deleting a food never
+  changes history); changing an entry's grams rescales its own snapshot.
+- Goals are versioned by `effective_from`; `goals_for(day)` = latest goal starting on or before that day.
+- Dates are `YYYY-MM-DD` local days (`Day`); timestamps are UTC ISO-8601 set by SQLite.
+- Built-in meals have a `kind` code the UI translates; `custom_name` overrides it.
+- Optional nutrient totals treat missing values as 0 (lower bound).
 
 ## Commands
 - Build everything into an APK: `scripts/build-android.sh [debug|release]`.
@@ -41,3 +57,9 @@ UniFFI 0.33, JNA 5.19.1.
 - 2026-12-06: License GPL-3.0-or-later (code). Stack A (Rust core + Compose via UniFFI). Barcode: CameraX + zxing-cpp (not ML Kit).
   Remote OFF text search only on an explicit tap (OFF allows ~10 searches/min). Hungarian names for USDA
   foods: bundled alias table + user aliases. Calorie floor = max(sex floor, BMR), warn only.
+- 2026-12-06 (M1): Own 20-line migration runner instead of rusqlite_migration (one fewer dependency, refuses
+  newer schemas). Adaptive TDEE uses the least-squares slope of raw weigh-ins over a 28-day window (needs
+  ≥14 fully logged days, ≥8 weigh-ins spanning ≥14 days); its standard error gives the confidence. The EMA
+  trend (alpha 0.1, gap-aware) is for display. Macro defaults: protein 1.8 g/kg, fat max(0.6 g/kg, 25 % kcal),
+  carbs the rest. Plausibility: 4/4/9 ±15 % (or +2 kcal/g fiber for EU labels), 5 kcal slack.
+  Mifflin-St Jeor inputs limited to age 18–100.

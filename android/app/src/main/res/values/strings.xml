@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Calorie Tracker</string>
     <string name="rust_core_loaded">Rust core %1$s is loaded.</string>
+    <string name="database_ready">Database ready (schema v%1$d, SQLite %2$s).</string>
+    <string name="database_failed">Could not open the database: %1$s</string>
 </resources>

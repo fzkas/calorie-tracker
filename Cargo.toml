@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core/ffi"]
+members = ["core/domain", "core/store", "core/ffi"]
 
 [workspace.package]
 version = "0.1.0"
@@ -9,6 +9,9 @@ license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
 uniffi = "0.33"
+rusqlite = { version = "0.43", features = ["bundled"] }
+ct-domain = { path = "core/domain" }
+ct-store = { path = "core/store" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

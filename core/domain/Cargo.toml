@@ -1,0 +1,12 @@
+[package]
+name = "ct-domain"
+description = "Pure domain logic: nutrition math, energy targets, weight trend, adaptive TDEE, plausibility checks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# No dependencies on purpose: everything here is pure functions, easy to test on desktop.
+[dependencies]
+
+[lints]
+workspace = true

@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Kalóriaszámláló</string>
     <string name="rust_core_loaded">A Rust mag (%1$s) betöltve.</string>
+    <string name="database_ready">Az adatbázis kész (séma: v%1$d, SQLite %2$s).</string>
+    <string name="database_failed">Nem sikerült megnyitni az adatbázist: %1$s</string>
 </resources>

@@ -26,7 +26,7 @@ cargo build -p ct-ffi --lib
 rm -rf "$BINDINGS_DIR"
 cargo run -q -p ct-ffi --bin uniffi-bindgen -- generate \
     --library target/debug/libct_ffi.so --language kotlin --out-dir "$BINDINGS_DIR" \
-    --config core/ffi/uniffi.toml --no-format
+    --no-format
 
 echo "==> 3/3 Building APK ($MODE)"
 TASK="assemble${MODE^}"

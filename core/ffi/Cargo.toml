@@ -17,6 +17,8 @@ path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 uniffi = { workspace = true, features = ["cli"] }
+ct-domain.workspace = true
+ct-store.workspace = true
 
 [lints]
 workspace = true
