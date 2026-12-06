@@ -4,7 +4,7 @@
 # Usage: scripts/release.sh 0.2.0 ["What changed, shown in the app"]
 #
 # What it does, in order (it stops at the first problem):
-#   1. checks: version is higher than the current one, no uncommitted changes, `gh` is logged in,
+#   1. checks: version is higher than the current one (or equal, if it was never released), no uncommitted changes, `gh` is logged in,
 #      the repository has a GitHub remote called origin;
 #   2. writes the version (and the repository name, for the update check) to android/version.properties;
 #   3. runs the Rust tests and builds the release APK (signed with ~/.android/debug.keystore, like every
@@ -28,7 +28,8 @@ prop() { grep "^$1=" "$PROPS" | cut -d= -f2-; }
 CURRENT="$(prop versionName)"
 CODE="$(prop versionCode)"
 newer="$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -1)"
-[[ "$newer" == "$VERSION" && "$VERSION" != "$CURRENT" ]] || die "$VERSION is not higher than $CURRENT"
+# The current version itself may be released once (the very first release); the tag check below stops repeats.
+[[ "$newer" == "$VERSION" ]] || die "$VERSION is lower than $CURRENT"
 
 [[ -z "$(git status --porcelain)" ]] || die "commit or stash your changes first"
 command -v gh >/dev/null || die "the GitHub CLI (gh) is not installed"
