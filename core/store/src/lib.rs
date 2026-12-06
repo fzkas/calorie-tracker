@@ -17,6 +17,7 @@ use std::path::Path;
 use rusqlite::Connection;
 
 pub use error::{Error, Result};
+pub use foods::RecentFood;
 pub use migrations::SCHEMA_VERSION;
 
 pub struct Store {

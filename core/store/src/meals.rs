@@ -14,6 +14,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Meal> {
             .transpose()?,
         custom_name: r.get(2)?,
         position: r.get(3)?,
+        archived: r.get(4)?,
     })
 }
 
@@ -21,8 +22,17 @@ impl Store {
     /// Active meals in display order.
     pub fn meals(&self) -> Result<Vec<Meal>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, kind, custom_name, position FROM meals WHERE archived = 0 ORDER BY position, id",
+            "SELECT id, kind, custom_name, position, archived FROM meals WHERE archived = 0 ORDER BY position, id",
         )?;
+        let rows = stmt.query_map([], from_row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// All meals including archived ones, in display order (for showing past days).
+    pub fn all_meals(&self) -> Result<Vec<Meal>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id, kind, custom_name, position, archived FROM meals ORDER BY position, id")?;
         let rows = stmt.query_map([], from_row)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
@@ -122,5 +132,8 @@ mod tests {
 
         s.archive_meal(pre).unwrap();
         assert_eq!(s.meals().unwrap().len(), 4);
+        let all = s.all_meals().unwrap();
+        assert_eq!(all.len(), 5);
+        assert!(all.iter().find(|m| m.id == pre).unwrap().archived);
     }
 }

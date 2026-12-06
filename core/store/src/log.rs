@@ -182,7 +182,64 @@ impl Store {
         Ok(())
     }
 
-    fn entry(&self, id: i64) -> Result<LogEntry> {
+    /// Puts an entry back exactly as given (same id), replacing its current state. Used to undo
+    /// an edit or a move: take the entry before changing it, pass it here to revert.
+    pub fn replace_entry(&self, e: &LogEntry) -> Result<()> {
+        self.in_transaction(|s| {
+            s.conn.execute("DELETE FROM log_entries WHERE id = ?1", [e.id])?;
+            s.restore_entry(e)
+        })
+    }
+
+    /// Copies all entries of one meal on one day into a meal on another day (appended at the end).
+    /// The copies keep the original nutrient snapshots. Returns the new entry ids.
+    pub fn copy_meal(&self, from: Day, from_meal: i64, to: Day, to_meal: i64) -> Result<Vec<i64>> {
+        self.in_transaction(|s| s.copy_meal_inner(from, from_meal, to, to_meal))
+    }
+
+    /// Copies a whole day into another day, meal by meal. Returns the new entry ids.
+    pub fn copy_day(&self, from: Day, to: Day) -> Result<Vec<i64>> {
+        self.in_transaction(|s| {
+            let meals: Vec<i64> = {
+                let mut stmt = s
+                    .conn
+                    .prepare("SELECT DISTINCT meal_id FROM log_entries WHERE date = ?1 ORDER BY meal_id")?;
+                stmt.query_map([day_to_sql(from)], |r| r.get(0))?
+                    .collect::<rusqlite::Result<_>>()?
+            };
+            let mut ids = Vec::new();
+            for meal in meals {
+                ids.extend(s.copy_meal_inner(from, meal, to, meal)?);
+            }
+            Ok(ids)
+        })
+    }
+
+    fn copy_meal_inner(&self, from: Day, from_meal: i64, to: Day, to_meal: i64) -> Result<Vec<i64>> {
+        let entries: Vec<LogEntry> = self
+            .entries_for_day(from)?
+            .into_iter()
+            .filter(|e| e.meal_id == from_meal)
+            .collect();
+        let mut ids = Vec::with_capacity(entries.len());
+        for e in entries {
+            let serving = e.serving.as_ref().map(|(l, c)| (l.as_str(), *c));
+            ids.push(self.insert_entry(
+                None,
+                to,
+                to_meal,
+                e.source,
+                &e.label,
+                e.grams,
+                serving,
+                &e.nutrients,
+            )?);
+        }
+        Ok(ids)
+    }
+
+    /// One entry by id.
+    pub fn entry(&self, id: i64) -> Result<LogEntry> {
         Ok(self.conn.query_row(
             &format!("SELECT {COLS} FROM log_entries WHERE id = ?1"),
             [id],
@@ -349,6 +406,63 @@ mod tests {
         s.restore_entry(&removed).unwrap();
         assert_eq!(s.entries_for_day(day()).unwrap(), vec![removed]);
         assert!(matches!(s.delete_entry(9999), Err(Error::NotFound)));
+    }
+
+    #[test]
+    fn undo_an_edit_or_move_with_replace_entry() {
+        let (s, food, breakfast, lunch) = setup();
+        let id = s.log_food(day(), breakfast, food, 100.0, None).unwrap();
+        let before = s.entry(id).unwrap();
+        s.update_entry_amount(id, 50.0, None).unwrap();
+        s.move_entry(id, lunch).unwrap();
+        s.replace_entry(&before).unwrap();
+        assert_eq!(s.entry(id).unwrap(), before);
+    }
+
+    #[test]
+    fn copy_meal_and_day() {
+        let (s, food, breakfast, lunch) = setup();
+        let tomorrow = day().add_days(1);
+        s.log_food(day(), breakfast, food, 30.0, Some(("1 slice", 1.0)))
+            .unwrap();
+        s.log_food(day(), breakfast, food, 60.0, None).unwrap();
+        s.log_quick(
+            day(),
+            lunch,
+            "Soup",
+            &Nutrients {
+                kcal: 200.0,
+                ..Nutrients::default()
+            },
+        )
+        .unwrap();
+
+        // "Log yesterday's breakfast again"
+        let ids = s.copy_meal(day(), breakfast, tomorrow, breakfast).unwrap();
+        assert_eq!(ids.len(), 2);
+        let copied = s.entries_for_day(tomorrow).unwrap();
+        assert_eq!(
+            copied.iter().map(|e| e.grams).collect::<Vec<_>>(),
+            vec![Some(30.0), Some(60.0)]
+        );
+        assert_eq!(copied[0].serving, Some(("1 slice".into(), 1.0)));
+        assert_eq!(copied[0].position, 0);
+
+        // Copying into a meal that already has entries appends.
+        s.copy_meal(day(), lunch, tomorrow, breakfast).unwrap();
+        let b: Vec<_> = s
+            .entries_for_day(tomorrow)
+            .unwrap()
+            .into_iter()
+            .filter(|e| e.meal_id == breakfast)
+            .collect();
+        assert_eq!(b.last().unwrap().label, "Soup");
+        assert_eq!(b.last().unwrap().position, 2);
+
+        let next = day().add_days(7);
+        assert_eq!(s.copy_day(day(), next).unwrap().len(), 3);
+        assert_eq!(s.day_totals(next).unwrap(), s.day_totals(day()).unwrap());
+        assert!(s.copy_day(day().add_days(-1), next).unwrap().is_empty());
     }
 
     #[test]

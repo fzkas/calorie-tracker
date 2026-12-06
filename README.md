@@ -4,7 +4,7 @@ An open-source, local-first food tracker for Android. It is free with no ads, no
 and every number can be explained. The core (database, nutrition math, search) is written in Rust. The UI is
 Kotlin/Jetpack Compose.
 
-Status: **M0, the toolchain and a "hello from Rust" app.**
+Status: **M3: onboarding with explained targets, your own foods, and logging with a daily dashboard.**
 
 ## Setup (once)
 

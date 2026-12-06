@@ -1,7 +1,10 @@
 package app.calorietracker
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -12,12 +15,13 @@ import app.calorietracker.core.DailyTargets
 import app.calorietracker.core.NewTargets
 import app.calorietracker.core.PlanSettings
 import app.calorietracker.core.Profile
+import app.calorietracker.ui.describe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-/** Which screen to show. */
+/** App-level state: what decides the whole screen. */
 sealed interface AppState {
     data object Loading : AppState
 
@@ -34,10 +38,33 @@ sealed interface AppState {
         val saveError: CoreException? = null,
     ) : AppState
 
-    data class Home(
-        val targets: DailyTargets,
-    ) : AppState
+    /** Targets exist: the normal app, navigated with [AppViewModel.stack]. */
+    data object Ready : AppState
 }
+
+/** Screens inside the normal app. The last one in the stack is shown. */
+sealed interface Screen {
+    data object Dashboard : Screen
+
+    /** Search/recents for adding to a meal. [openFoodId] opens the amount sheet for that food right away. */
+    data class AddFood(
+        val day: LocalDate,
+        val mealId: Long,
+        val openFoodId: Long? = null,
+    ) : Screen
+
+    /** Create ([foodId] null) or edit a food. [prefillName] seeds a new food's name. */
+    data class EditFood(
+        val foodId: Long?,
+        val prefillName: String = "",
+    ) : Screen
+}
+
+/** A snackbar to show, optionally with Undo. */
+class SnackbarRequest(
+    val text: (Context) -> String,
+    val undo: (suspend (Core) -> Unit)? = null,
+)
 
 class AppViewModel(
     app: Application,
@@ -45,24 +72,98 @@ class AppViewModel(
     var state by mutableStateOf<AppState>(AppState.Loading)
         private set
 
+    val stack = mutableStateListOf<Screen>(Screen.Dashboard)
+
+    /** The dashboard's day as days from today, kept here so it survives visiting other screens. */
+    var dashboardOffset by mutableIntStateOf(0)
+
+    /** Bumped after every change, so screens showing data reload. */
+    var revision by mutableIntStateOf(0)
+        private set
+
+    var snackbar by mutableStateOf<SnackbarRequest?>(null)
+
     private suspend fun core(): Core = (getApplication<CalorieApp>()).core.await()
 
-    private fun today(): String = LocalDate.now().toString()
+    fun today(): LocalDate = LocalDate.now()
 
     init {
         reload()
     }
 
-    /** Shows Home if targets exist for today, otherwise onboarding. */
+    // ---------- core access ----------
+
+    /** Runs [block] on the core off the main thread. Throws [CoreException]. */
+    suspend fun <T> call(block: (Core) -> T): T = withContext(Dispatchers.IO) { block(core()) }
+
+    /**
+     * Runs a change in the background, then refreshes the data on screen.
+     * [done] may return a snackbar (e.g. with Undo). Errors become a snackbar.
+     */
+    fun change(
+        block: (Core) -> Any?,
+        done: ((Any?) -> SnackbarRequest?)? = null,
+    ) {
+        viewModelScope.launch {
+            try {
+                val result = call(block)
+                revision++
+                done?.invoke(result)?.let { snackbar = it }
+            } catch (e: CoreException) {
+                snackbar = SnackbarRequest({ ctx -> e.describe(ctx) })
+            }
+        }
+    }
+
+    /** Called by the snackbar when the user taps Undo. */
+    fun undo(request: SnackbarRequest) {
+        val action = request.undo ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { action(core()) }
+                revision++
+            } catch (e: CoreException) {
+                snackbar = SnackbarRequest({ ctx -> e.describe(ctx) })
+            }
+        }
+    }
+
+    // ---------- navigation ----------
+
+    fun navigate(screen: Screen) {
+        stack.add(screen)
+    }
+
+    /** Returns false if there was nothing to go back to. */
+    fun back(): Boolean {
+        if (stack.size <= 1) return false
+        stack.removeAt(stack.lastIndex)
+        return true
+    }
+
+    /** After creating a food from the add screen: go back there and open its amount sheet. */
+    fun foodCreated(foodId: Long) {
+        back()
+        val top = stack.lastOrNull()
+        if (top is Screen.AddFood) stack[stack.lastIndex] = top.copy(openFoodId = foodId)
+        revision++
+    }
+
+    fun clearOpenFood() {
+        val top = stack.lastOrNull()
+        if (top is Screen.AddFood && top.openFoodId != null) stack[stack.lastIndex] = top.copy(openFoodId = null)
+    }
+
+    // ---------- targets ----------
+
+    /** Shows the app if targets exist for today, otherwise onboarding. */
     fun reload() {
         viewModelScope.launch {
             state =
                 try {
-                    withContext(Dispatchers.IO) {
-                        val core = core()
-                        val targets = core.targetsFor(today())
-                        if (targets != null) {
-                            AppState.Home(targets)
+                    call { core ->
+                        if (core.targetsFor(today().toString()) != null) {
+                            AppState.Ready
                         } else {
                             AppState.SetTargets(core.profile(), core.planSettings(), current = null)
                         }
@@ -74,13 +175,11 @@ class AppViewModel(
     }
 
     fun editTargets() {
-        val home = state as? AppState.Home ?: return
         viewModelScope.launch {
             state =
                 try {
-                    withContext(Dispatchers.IO) {
-                        val core = core()
-                        AppState.SetTargets(core.profile(), core.planSettings(), current = home.targets)
+                    call { core ->
+                        AppState.SetTargets(core.profile(), core.planSettings(), core.targetsFor(today().toString()))
                     }
                 } catch (e: CoreException) {
                     AppState.Failed(e)
@@ -97,7 +196,8 @@ class AppViewModel(
         state = editing.copy(saving = true, saveError = null)
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { core().saveTargets(today(), profile, settings, targets) }
+                call { it.saveTargets(today().toString(), profile, settings, targets) }
+                revision++
                 reload()
             } catch (e: CoreException) {
                 state = editing.copy(saving = false, saveError = e)

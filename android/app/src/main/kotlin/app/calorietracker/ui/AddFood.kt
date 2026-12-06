@@ -1,0 +1,366 @@
+package app.calorietracker.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import app.calorietracker.AppViewModel
+import app.calorietracker.R
+import app.calorietracker.Screen
+import app.calorietracker.SnackbarRequest
+import app.calorietracker.core.CoreException
+import app.calorietracker.core.FoodView
+import app.calorietracker.core.LogEntryView
+import app.calorietracker.core.MealView
+import app.calorietracker.core.NutrientValues
+import app.calorietracker.core.Prep
+import app.calorietracker.core.RecentFoodView
+import app.calorietracker.core.nutrientsForGrams
+import kotlinx.coroutines.delay
+
+private const val RECENT_LIMIT = 20u
+
+/** "Added Rye bread to Breakfast" with Undo. */
+private fun added(
+    label: String,
+    meal: String,
+): (Any?) -> SnackbarRequest =
+    { entry ->
+        val id = (entry as LogEntryView).id
+        SnackbarRequest({ it.getString(R.string.added_to, label, meal) }, undo = { core -> core.deleteEntries(listOf(id)) })
+    }
+
+@Composable
+fun AddFoodScreen(
+    vm: AppViewModel,
+    screen: Screen.AddFood,
+    onBack: () -> Unit,
+    onNewFood: (String) -> Unit,
+    onEditFood: (Long) -> Unit,
+) {
+    val day = screen.day.toString()
+    var query by remember { mutableStateOf("") }
+    var recents by remember { mutableStateOf<List<RecentFoodView>>(emptyList()) }
+    var favorites by remember { mutableStateOf<List<FoodView>>(emptyList()) }
+    var results by remember { mutableStateOf<List<FoodView>?>(null) }
+    var selected by remember { mutableStateOf<Pair<FoodView, RecentFoodView?>?>(null) }
+    var quickAdd by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<CoreException?>(null) }
+
+    LaunchedEffect(vm.revision) {
+        try {
+            recents = vm.call { it.recentFoods(RECENT_LIMIT) }
+            favorites = vm.call { it.favoriteFoods() }
+        } catch (e: CoreException) {
+            error = e
+        }
+    }
+    var meals by remember { mutableStateOf<List<MealView>>(emptyList()) }
+    LaunchedEffect(Unit) { meals = runCatching { vm.call { it.meals() } }.getOrDefault(emptyList()) }
+    val resolvedMeal = meals.find { it.id == screen.mealId }?.name() ?: ""
+
+    LaunchedEffect(query, vm.revision) {
+        if (query.isBlank()) {
+            results = null
+            return@LaunchedEffect
+        }
+        delay(150) // debounce typing
+        results = try { vm.call { it.searchFoods(query) } } catch (e: CoreException) { emptyList() }
+    }
+    LaunchedEffect(screen.openFoodId) {
+        val id = screen.openFoodId ?: return@LaunchedEffect
+        try {
+            selected = vm.call { it.food(id) } to null
+        } catch (_: CoreException) {
+        }
+        vm.clearOpenFood()
+    }
+
+    fun logRecent(r: RecentFoodView) {
+        vm.change(
+            { it.logFood(day, screen.mealId, r.food.id, r.lastGrams, r.lastServingLabel, r.lastServingCount) },
+            added(r.food.name, resolvedMeal),
+        )
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlyphButton("‹", stringResource(R.string.back), onBack)
+            Text(
+                stringResource(R.string.add_to_meal, resolvedMeal),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.search_my_foods)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        )
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { quickAdd = true }) { Text(stringResource(R.string.quick_add)) }
+            OutlinedButton(onClick = { onNewFood(query.trim()) }) { Text(stringResource(R.string.new_food)) }
+        }
+        error?.let { Text(it.describe(), Modifier.padding(16.dp)) }
+
+        LazyColumn(Modifier.fillMaxSize()) {
+            val found = results
+            if (found == null) {
+                if (recents.isNotEmpty()) {
+                    item { ListHeader(stringResource(R.string.recent)) }
+                    items(recents, key = { "r" + it.food.id }) { r ->
+                        val amount = amountText(r.lastGrams, r.lastServingLabel, r.lastServingCount)
+                        val kcal = nutrientsForGrams(r.food.per100g, r.lastGrams).kcal
+                        FoodRow(
+                            title = r.food.name,
+                            subtitle = stringResource(R.string.recent_line, amount, fmt(kcal)),
+                            onClick = { selected = r.food to r },
+                            quickAddLabel = stringResource(R.string.add_again, r.food.name, amount),
+                            onQuickAdd = { logRecent(r) },
+                        )
+                    }
+                }
+                if (favorites.isNotEmpty()) {
+                    item { ListHeader(stringResource(R.string.favorites)) }
+                    items(favorites, key = { "f" + it.id }) { f ->
+                        FoodRow(f.name, foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
+                    }
+                }
+                if (recents.isEmpty() && favorites.isEmpty()) {
+                    item { Text(stringResource(R.string.no_foods_yet), Modifier.padding(16.dp)) }
+                }
+            } else {
+                items(found, key = { "s" + it.id }) { f ->
+                    FoodRow(f.name, foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
+                }
+                item {
+                    TextButton(onClick = { onNewFood(query.trim()) }, modifier = Modifier.padding(8.dp)) {
+                        Text(
+                            if (found.isEmpty()) {
+                                stringResource(R.string.no_match_create, query.trim())
+                            } else {
+                                stringResource(R.string.create_named, query.trim())
+                            },
+                        )
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(72.dp)) }
+        }
+    }
+
+    selected?.let { (food, recent) ->
+        AmountSheet(
+            food = food,
+            recent = recent,
+            mealName = resolvedMeal,
+            onDismiss = { selected = null },
+            onLog = { grams, label, count ->
+                vm.change({ it.logFood(day, screen.mealId, food.id, grams, label, count) }, added(food.name, resolvedMeal))
+                selected = null
+            },
+            onToggleFavorite = {
+                vm.change({ it.setFavorite(food.id, !food.favorite) })
+                selected = food.copy(favorite = !food.favorite) to recent
+            },
+            onEdit = {
+                selected = null
+                onEditFood(food.id)
+            },
+        )
+    }
+
+    if (quickAdd) {
+        QuickAddDialog(
+            onDismiss = { quickAdd = false },
+            onAdd = { label, n ->
+                quickAdd = false
+                vm.change({ it.logQuick(day, screen.mealId, label, n) }, added(label, resolvedMeal))
+            },
+        )
+    }
+}
+
+@Composable
+private fun foodSubtitle(f: FoodView): String {
+    val parts = mutableListOf<String>()
+    f.brand?.let { parts += it }
+    parts += stringResource(R.string.kcal_per_100g, fmt(f.per100g.kcal))
+    if (f.favorite) parts += stringResource(R.string.favorite_mark)
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun ListHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun FoodRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    quickAddLabel: String? = null,
+    onQuickAdd: (() -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (onQuickAdd != null && quickAddLabel != null) GlyphButton("+", quickAddLabel, onQuickAdd)
+    }
+    HorizontalDivider()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AmountSheet(
+    food: FoodView,
+    recent: RecentFoodView?,
+    mealName: String,
+    onDismiss: () -> Unit,
+    onLog: (Double, String?, Double?) -> Unit,
+    onToggleFavorite: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    val amount =
+        remember(food.id) {
+            AmountState.default(food.servings, recent?.lastGrams, recent?.lastServingLabel, recent?.lastServingCount)
+        }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(food.name, style = MaterialTheme.typography.titleLarge)
+            val details =
+                listOfNotNull(
+                    food.brand,
+                    food.source.label(),
+                    when (food.prep) {
+                        Prep.RAW -> stringResource(R.string.values_raw)
+                        Prep.COOKED -> stringResource(R.string.values_cooked)
+                        null -> null
+                    },
+                    stringResource(R.string.kcal_per_100g, fmt(food.per100g.kcal)),
+                )
+            Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            food.issues.forEach { InfoNote(it.describe()) }
+            AmountEditor(amount, preview = { g -> nutrientsForGrams(food.per100g, g) })
+            Button(
+                onClick = { amount.grams?.let { onLog(it, amount.servingLabel, amount.servingCount) } },
+                enabled = amount.grams != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.add_to_meal, mealName)) }
+            Row {
+                TextButton(onClick = onToggleFavorite) {
+                    Text(stringResource(if (food.favorite) R.string.remove_favorite else R.string.add_favorite))
+                }
+                TextButton(onClick = onEdit) { Text(stringResource(R.string.edit_food)) }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun QuickAddDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, NutrientValues) -> Unit,
+) {
+    val defaultLabel = stringResource(R.string.quick_add)
+    var label by remember { mutableStateOf("") }
+    var kcal by remember { mutableStateOf("") }
+    var protein by remember { mutableStateOf("") }
+    var carbs by remember { mutableStateOf("") }
+    var fat by remember { mutableStateOf("") }
+    val kcalValue = parseNumber(kcal)?.takeIf { it >= 0 }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.quick_add)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(stringResource(R.string.quick_add_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                NumberField(kcal, { kcal = it }, stringResource(R.string.kcal), Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField(protein, { protein = it }, stringResource(R.string.protein_g), Modifier.weight(1f))
+                    NumberField(carbs, { carbs = it }, stringResource(R.string.carbs_g), Modifier.weight(1f))
+                    NumberField(fat, { fat = it }, stringResource(R.string.fat_g), Modifier.weight(1f), imeAction = ImeAction.Done)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = kcalValue != null, onClick = {
+                onAdd(
+                    label.trim().ifEmpty { defaultLabel },
+                    NutrientValues(
+                        kcal = kcalValue ?: 0.0,
+                        protein = parseNumber(protein)?.coerceAtLeast(0.0) ?: 0.0,
+                        carbs = parseNumber(carbs)?.coerceAtLeast(0.0) ?: 0.0,
+                        fat = parseNumber(fat)?.coerceAtLeast(0.0) ?: 0.0,
+                        fiber = null,
+                        sugar = null,
+                        satFat = null,
+                        salt = null,
+                    ),
+                )
+            }) { Text(stringResource(R.string.add)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}

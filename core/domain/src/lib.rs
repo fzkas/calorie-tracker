@@ -12,6 +12,7 @@ pub mod model;
 pub mod nutrients;
 pub mod plausibility;
 pub mod recipe;
+pub mod text;
 pub mod trend;
 pub mod units;
 

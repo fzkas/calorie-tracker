@@ -20,11 +20,15 @@ exact manual checks for the phone.
   `message` (it clashes with `Throwable.message`). Kotlin package `app.calorietracker.core`, read
   automatically from `core/ffi/uniffi.toml`.
 - **Android app** (`android/`): `CalorieApp` (Application) opens the one `Core` off the main thread
-  (`core: Deferred<Core>`). `AppViewModel` holds `AppState` (Loading / Failed / SetTargets / Home) and does all
-  core calls on `Dispatchers.IO`. Screens in `ui/`: `SetTargetsScreen` (onboarding + change targets),
-  `HomeScreen` (placeholder until the M3 dashboard), `Explain.kt` (the "how is this calculated" dialogs,
-  formatting numbers that come from Rust's `TargetPlan`, never computing them), `Theme.kt`, `Numbers.kt`
-  (locale formatting; parsing accepts `,` and `.`), `Labels.kt` (enum → string resource).
+  (`core: Deferred<Core>`). `AppViewModel` holds `AppState` (Loading / Failed / SetTargets / Ready), a screen
+  `stack` (Dashboard / AddFood / EditFood), `revision` (bumped after every change so screens reload), the
+  snackbar request (with an optional Undo action) and `dashboardOffset` (the shown day survives other screens).
+  It does all core calls on `Dispatchers.IO` (`call`, `change`). Screens in `ui/`: `SetTargetsScreen`
+  (onboarding + change targets), `Dashboard.kt` (day pager, summary, meals, entry sheet, copy menus),
+  `AddFood.kt` (search, recents with one-tap re-add, favorites, quick add, amount sheet), `FoodEditor.kt`,
+  `AmountEditor.kt` (grams or a count of a serving), `Common.kt` (shared widgets), `Explain.kt` (the "how is
+  this calculated" dialogs, formatting numbers that come from Rust's `TargetPlan`, never computing them),
+  `Theme.kt`, `Numbers.kt` (locale formatting; parsing accepts `,` and `.`), `Labels.kt` (enum → string resource).
   No navigation library: the state decides the screen.
 - The Android app is a thin Compose UI that calls the generated bindings through JNA.
   Generated code is in `android/app/build/generated/uniffi/kotlin`. The `.so` files go in
@@ -83,6 +87,12 @@ UniFFI 0.33, JNA 5.19.1.
   are saved as method `manual`; below-floor or mismatched macros only show a neutral note.
   The Kotlin package is read from `core/ffi/uniffi.toml` automatically; the build script only replaces the
   generated bindings when they change (rewriting them broke Gradle's incremental Kotlin compile).
+- 2026-12-06 (M3): FFI for foods/logging lives in `core/ffi/src/food_log.rs`. Food search is a plain scan with
+  accent folding (`ct_domain::text::fold`, so "rizs" finds "Rízs") until the M4 index. Undo is built from the
+  FFI return values: edits/moves return the entry as it was, deletes return the deleted entry, and
+  `restore_entry` puts it back with its id and position; undoing an add or copy calls `delete_entries`.
+  Copying a meal/day copies the snapshots (not the current food values). The plausibility check runs live in the
+  food editor and only shows neutral notes. Meal rename/add/reorder exists in the store but has no UI until M8.
 - 2026-12-06: Updates. A native app can't hot-swap its code the way the workout tracker's web bundle does, so
   every update is a new APK. M8 adds an in-app update check: the app polls GitHub Releases, downloads the
   APK and hands it to the Android installer (needs INTERNET + REQUEST_INSTALL_PACKAGES). It can be turned off

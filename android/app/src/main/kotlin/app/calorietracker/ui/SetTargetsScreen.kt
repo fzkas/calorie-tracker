@@ -329,18 +329,7 @@ private fun AdjustSection(
 }
 
 @Composable
-private fun Section(
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        content()
-    }
-}
-
-@Composable
-private fun <T> Choice(
+fun <T> Choice(
     options: List<T>,
     selected: T?,
     label: @Composable (T) -> String,
@@ -357,37 +346,5 @@ private fun <T> Choice(
     }
 }
 
-@Composable
-private fun NumberField(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    error: Int? = null,
-    decimal: Boolean = true,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        isError = error != null,
-        supportingText = error?.let { { Text(stringResource(it)) } },
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
-                imeAction = ImeAction.Next,
-            ),
-        modifier = modifier,
-    )
-}
-
-/** Neutral information, never red: guardrails inform, they don't scold (principle 3). */
-@Composable
-private fun InfoNote(text: String) {
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
-    }
-}
 
 private fun Boolean.then(res: Int): Int? = if (this) res else null

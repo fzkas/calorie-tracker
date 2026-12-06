@@ -122,6 +122,8 @@ pub struct Meal {
     /// `None` means "use the translated name of `kind`".
     pub custom_name: Option<String>,
     pub position: i64,
+    /// Hidden from new logging; still shown on days that have entries in it.
+    pub archived: bool,
 }
 
 /// What a log entry refers to.

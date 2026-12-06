@@ -1,6 +1,7 @@
 //! UniFFI facade. Keep this thin: it converts types and forwards to the core crates.
 //! Everything exported here becomes Kotlin in the package `app.calorietracker.core`.
 
+mod food_log;
 mod targets;
 
 use std::fmt;
@@ -11,6 +12,7 @@ use ct_domain::model::{GoalMethod, Goals};
 use ct_store::Store;
 use serde::{Deserialize, Serialize};
 
+pub use food_log::*;
 pub use targets::{
     Activity, GoalDirection, PlanSettings, Profile, Sex, TargetPlan, default_plan_settings, macro_kcal,
     plan_targets,
@@ -76,7 +78,7 @@ impl From<ct_store::Error> for CoreError {
     }
 }
 
-fn parse_day(s: &str) -> Result<Day, CoreError> {
+pub(crate) fn parse_day(s: &str) -> Result<Day, CoreError> {
     Day::parse_iso(s).ok_or(CoreError::Invalid { field: "date".into() })
 }
 
@@ -236,7 +238,7 @@ impl Core {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -253,7 +255,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    fn temp_core(name: &str) -> (Arc<Core>, std::path::PathBuf) {
+    pub(crate) fn temp_core(name: &str) -> (Arc<Core>, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("ct-ffi-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let _ = std::fs::remove_file(dir.join("db.sqlite"));

@@ -203,6 +203,81 @@ impl Store {
     }
 }
 
+/// A food the user logged recently, with the amount used last time (for one-tap re-logging).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecentFood {
+    pub food: Food,
+    pub last_grams: f64,
+    pub last_serving: Option<(String, f64)>,
+}
+
+impl Store {
+    /// Foods whose name or brand contains every word of `query` (case- and accent-insensitive).
+    /// Favorites first, then by name. An empty query returns all foods.
+    ///
+    /// M3: a simple scan, fine for a few thousand personal foods. M4 replaces it with an index.
+    pub fn search_foods(&self, query: &str, limit: usize) -> Result<Vec<Food>> {
+        let q = ct_domain::text::fold(query);
+        let mut stmt = self.conn.prepare(&format!("SELECT {COLS} FROM foods"))?;
+        let rows = stmt.query_map([], from_row)?;
+        let mut hits: Vec<(String, Food)> = Vec::new();
+        for food in rows {
+            let food = food?;
+            let text = ct_domain::text::fold(&format!(
+                "{} {}",
+                food.data.name,
+                food.data.brand.as_deref().unwrap_or("")
+            ));
+            if ct_domain::text::matches_all_words(&text, &q) {
+                hits.push((ct_domain::text::fold(&food.data.name), food));
+            }
+        }
+        hits.sort_by(|(an, a), (bn, b)| b.favorite.cmp(&a.favorite).then_with(|| an.cmp(bn)));
+        hits.truncate(limit);
+        hits.into_iter()
+            .map(|(_, mut f)| {
+                f.data.servings = self.servings(f.id)?;
+                Ok(f)
+            })
+            .collect()
+    }
+
+    pub fn favorite_foods(&self) -> Result<Vec<Food>> {
+        let ids: Vec<i64> = {
+            let mut stmt = self
+                .conn
+                .prepare("SELECT id FROM foods WHERE favorite = 1 ORDER BY name")?;
+            stmt.query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?
+        };
+        ids.into_iter().map(|id| self.food(id)).collect()
+    }
+
+    /// Most recently logged foods (newest first), each with the amount from its latest entry.
+    pub fn recent_foods(&self, limit: usize) -> Result<Vec<RecentFood>> {
+        // SQLite returns the other columns from the row that has max(id).
+        let mut stmt = self.conn.prepare(
+            "SELECT food_id, grams, serving_label, serving_count, max(id) AS last
+             FROM log_entries WHERE kind = 'food' AND food_id IS NOT NULL
+             GROUP BY food_id ORDER BY last DESC LIMIT ?1",
+        )?;
+        let rows: Vec<(i64, f64, Option<String>, Option<f64>)> = stmt
+            .query_map([limit as i64], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        rows.into_iter()
+            .map(|(id, grams, label, count)| {
+                Ok(RecentFood {
+                    food: self.food(id)?,
+                    last_grams: grams,
+                    last_serving: label.zip(count),
+                })
+            })
+            .collect()
+    }
+}
+
 fn insert_servings(conn: &rusqlite::Connection, food_id: i64, servings: &[Serving]) -> Result<()> {
     let mut stmt =
         conn.prepare("INSERT INTO servings (food_id, label, grams, position) VALUES (?1, ?2, ?3, ?4)")?;
@@ -298,6 +373,68 @@ pub(crate) mod tests {
         let mut f = bread();
         f.servings[0].grams = 0.0;
         assert!(matches!(s.create_food(&f), Err(Error::Invalid("serving"))));
+    }
+
+    #[test]
+    fn search_is_accent_insensitive_and_favorites_first() {
+        let s = Store::open_in_memory().unwrap();
+        let rye = s.create_food(&bread()).unwrap();
+        let mut milk = bread();
+        milk.name = "Tej 2,8%".into();
+        milk.brand = Some("Mizo".into());
+        milk.barcode = None;
+        let milk = s.create_food(&milk).unwrap();
+        let mut toast = bread();
+        toast.name = "Toast kenyér".into();
+        toast.barcode = None;
+        let toast = s.create_food(&toast).unwrap();
+
+        let ids = |q: &str| {
+            s.search_foods(q, 10)
+                .unwrap()
+                .iter()
+                .map(|f| f.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ids("kenyer"), vec![rye, toast]);
+        assert_eq!(ids("KENYÉR toast"), vec![toast]);
+        assert_eq!(ids("mizo"), vec![milk]); // brand matches too
+        assert_eq!(ids("pizza"), Vec::<i64>::new());
+        s.set_favorite(toast, true).unwrap();
+        assert_eq!(ids("kenyer"), vec![toast, rye]);
+        assert_eq!(ids("").len(), 3);
+        assert_eq!(s.search_foods("", 2).unwrap().len(), 2);
+        assert_eq!(
+            s.favorite_foods()
+                .unwrap()
+                .iter()
+                .map(|f| f.id)
+                .collect::<Vec<_>>(),
+            vec![toast]
+        );
+        // Servings are loaded for results.
+        assert_eq!(s.search_foods("rozs", 1).unwrap()[0].data.servings.len(), 1);
+    }
+
+    #[test]
+    fn recents_are_newest_first_with_last_amount() {
+        let s = Store::open_in_memory().unwrap();
+        let rye = s.create_food(&bread()).unwrap();
+        let mut other = bread();
+        other.barcode = None;
+        other.name = "Alma".into();
+        let apple = s.create_food(&other).unwrap();
+        let meal = s.meals().unwrap()[0].id;
+        let day = ct_domain::Day(100);
+        s.log_food(day, meal, rye, 30.0, Some(("1 slice", 1.0))).unwrap();
+        s.log_food(day, meal, apple, 150.0, None).unwrap();
+        s.log_food(day, meal, rye, 60.0, Some(("1 slice", 2.0))).unwrap();
+        let r = s.recent_foods(10).unwrap();
+        assert_eq!(r.iter().map(|x| x.food.id).collect::<Vec<_>>(), vec![rye, apple]);
+        assert_eq!(r[0].last_grams, 60.0);
+        assert_eq!(r[0].last_serving, Some(("1 slice".to_string(), 2.0)));
+        assert_eq!(r[1].last_serving, None);
+        assert_eq!(s.recent_foods(1).unwrap().len(), 1);
     }
 
     #[test]
