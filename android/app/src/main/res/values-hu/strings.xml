@@ -411,4 +411,11 @@
     <string name="about_text">Calorie Tracker %1$s (mag: %2$s). Szabad szoftver, GPL-3.0-or-later licenc.</string>
     <string name="about_privacy">Nincs fiók, reklám vagy analitika. Az alkalmazás csak az általad indított Open Food Facts keresésekhez és a frissítés-ellenőrzéshez használja az internetet.</string>
     <string name="about_sources">Tápértékadatok: USDA FoodData Central SR Legacy (közkincs); Open Food Facts (© Open Food Facts közreműködők, ODbL).</string>
+    <string name="tab_diary">Napló</string>
+    <string name="expand_tabs">Összes fül mutatása</string>
+    <string name="clear_search">Keresés törlése</string>
+    <string name="appearance">Megjelenés</string>
+    <string name="reduce_transparency">Átlátszóság csökkentése</string>
+    <string name="reduce_transparency_hint">Átlátszó üveg helyett tömör sávok, menük és lapok. Mozgalmas tartalom fölött könnyebben olvasható.</string>
+    <string name="glass_lab">Üveglabor (fejlesztői)</string>
 </resources>

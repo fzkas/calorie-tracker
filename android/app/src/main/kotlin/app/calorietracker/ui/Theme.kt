@@ -9,9 +9,13 @@ import androidx.compose.ui.graphics.Color
 
 // A calm blue: no red/green meaning anywhere, so over/under never looks like a warning (principle 3)
 // and nothing depends on telling red from green (colour-blind safe).
+/** The accent for text/icons on light glass and on dark glass (the light and dark theme primaries). */
+val AccentOnLight = Color(0xFF0B6A8A)
+val AccentOnDark = Color(0xFF7FD0F5)
+
 private val Light =
     lightColorScheme(
-        primary = Color(0xFF0B6A8A),
+        primary = AccentOnLight,
         onPrimary = Color.White,
         primaryContainer = Color(0xFFC0E8FF),
         onPrimaryContainer = Color(0xFF001E2C),
@@ -21,7 +25,7 @@ private val Light =
 
 private val Dark =
     darkColorScheme(
-        primary = Color(0xFF7FD0F5),
+        primary = AccentOnDark,
         onPrimary = Color(0xFF003549),
         primaryContainer = Color(0xFF004D68),
         onPrimaryContainer = Color(0xFFC0E8FF),

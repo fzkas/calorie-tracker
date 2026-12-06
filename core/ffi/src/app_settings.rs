@@ -9,6 +9,16 @@ use crate::{Core, CoreError, MealView, PLAN_SETTINGS_KEY, json_error};
 
 const DISPLAY_MODE_KEY: &str = "display_mode";
 const UPDATE_SETTINGS_KEY: &str = "updates";
+const APPEARANCE_KEY: &str = "appearance";
+
+/// How the app looks, beyond the system theme.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, uniffi::Record)]
+#[serde(default)]
+pub struct Appearance {
+    /// Solid surfaces instead of see-through glass for the bars, menus and sheets. Android has no
+    /// system-wide "reduce transparency" setting, so the app has its own.
+    pub reduce_transparency: bool,
+}
 
 /// How much the dashboard shows. The spec's "use the app without calorie numbers".
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
@@ -173,6 +183,20 @@ impl Core {
         Ok(self.store().set_setting(PLAN_SETTINGS_KEY, &json)?)
     }
 
+    // ---------- appearance ----------
+
+    pub fn appearance(&self) -> Result<Appearance, CoreError> {
+        Ok(match self.store().setting(APPEARANCE_KEY)? {
+            Some(j) => serde_json::from_str(&j).unwrap_or_default(),
+            None => Appearance::default(),
+        })
+    }
+
+    pub fn set_appearance(&self, appearance: Appearance) -> Result<(), CoreError> {
+        let json = serde_json::to_string(&appearance).map_err(json_error)?;
+        Ok(self.store().set_setting(APPEARANCE_KEY, &json)?)
+    }
+
     // ---------- updates ----------
 
     pub fn update_settings(&self) -> Result<UpdateSettings, CoreError> {
@@ -198,6 +222,7 @@ impl Core {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::MealKindView;
     use crate::default_plan_settings;
     use crate::tests::temp_core;
 
@@ -226,6 +251,17 @@ mod tests {
     #[test]
     fn meals_can_be_managed() {
         let (core, dir) = temp_core("meals");
+        // The quick-add meal follows the time of day and skips hidden meals.
+        let lunch = core
+            .meals()
+            .unwrap()
+            .into_iter()
+            .find(|m| m.kind == Some(MealKindView::Lunch))
+            .unwrap();
+        assert_eq!(core.meal_for_hour(12).unwrap(), Some(lunch.id));
+        core.set_meal_hidden(lunch.id, true).unwrap();
+        assert_eq!(core.meal_for_hour(12).unwrap(), Some(core.meals().unwrap()[0].id));
+        core.set_meal_hidden(lunch.id, false).unwrap();
         let id = core.add_meal("Pre-workout".into()).unwrap();
         core.rename_meal(id, Some("Post-workout".into())).unwrap();
         let ids: Vec<i64> = core.all_meals().unwrap().iter().map(|m| m.id).rev().collect();
@@ -269,6 +305,12 @@ mod tests {
         })
         .unwrap();
         assert!(!core.update_check_due(10_000_000).unwrap());
+        assert!(!core.appearance().unwrap().reduce_transparency);
+        core.set_appearance(Appearance {
+            reduce_transparency: true,
+        })
+        .unwrap();
+        assert!(core.appearance().unwrap().reduce_transparency);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -78,6 +78,13 @@ version (turn it off in Settings → Updates); nothing about you is sent. The ca
   Carbohydrate is converted to the EU convention (without fiber). Hungarian names for common foods are in
   `data/usda-aliases-hu.tsv`.
 
+## Libraries with a special role
+
+- [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) 2.0.2 and Shapes 1.2.1 by Kyant (Apache-2.0): the
+  "liquid glass" effect (refraction, blur, rim light) of the bars, menus and sheets, and the smooth (G2) corners.
+  Writing a lens shader and backdrop capture ourselves would be thousands of lines. A few interaction helpers in
+  `ui/glass/` are adapted from its sample app and say so in their comments.
+
 ## License
 
 The code is licensed under [GPL-3.0-or-later](LICENSE). Food data keeps its own licenses (see above).

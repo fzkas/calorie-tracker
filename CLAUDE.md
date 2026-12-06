@@ -64,6 +64,16 @@ exact manual checks for the phone.
   are included automatically. Restore is all-or-nothing; an older backup is rebuilt in memory at its own schema
   version and migrated forward; a newer one is refused. CSV export (log, weights) is written by Rust; Kotlin zips
   the two files (`java.util.zip`). Files go through the Storage Access Framework (no storage permission).
+- **Liquid glass UI** (`ui/glass/`, uses Backdrop 2.0.2 + Shapes 1.2.1): `GlassTokens` (all numbers) and
+  `GlassMotion` (springs; `snap()` with "Remove animations"). `GlassEnvironment` picks a tier: LENS (API 33+),
+  BLUR (31–32), SOLID (older, low-RAM, slow frames, "Reduce transparency" (Rust `Appearance`) or high-contrast
+  text); `FrameMonitor` steps down when >25 % of motion time is lost to late frames. `GlassHost` puts the screen
+  in a `layerBackdrop` and draws chrome above it: screens put their header in `TopChrome {}` and pad content
+  with `chromePadding()`; menus/sheets (`GlassMenu`, `GlassSheet`) are portaled via `GlassOverlay` (glass can't
+  sample the layer it is drawn in). Readability (`Readability.kt`): samples what is behind each piece of glass
+  and picks text colour + the least tint that reaches 4.5:1. Bottom bar (`GlassBottomBar`): Diary / Weight /
+  Settings tabs + "+" (`quickAdd` → meal by time of day, Rust `meal_for_hour`); collapses while scrolling.
+  Debug-only Glass Lab (`src/debug/.../GlassLab.kt`, Settings → Glass Lab): backgrounds, forced tiers, token sliders.
 - **Updates** (`Updater.kt`, `ct_providers::github`): `android/version.properties` holds versionCode,
   versionName and `updateRepo` (empty = no update check at all). The app asks GitHub's latest-release API at
   most once a day (setting `updates`), shows a banner, downloads the APK into `cache/updates/` and opens Android's
@@ -89,7 +99,7 @@ exact manual checks for the phone.
 
 ## Versions (pinned; change deliberately)
 AGP 9.4.1 (built-in Kotlin), Gradle 9.8.2, Kotlin / Compose compiler plugin 2.5.0, Compose BOM 2026.12.00,
-UniFFI 0.33, JNA 5.19.1, CameraX 1.7.0, zxing-cpp android 3.2.1.
+UniFFI 0.33, JNA 5.19.1, CameraX 1.7.0, zxing-cpp android 3.2.1, Backdrop 2.0.2, Shapes 1.2.1.
 
 ## Conventions
 - Logic goes in Rust with unit tests. Kotlin only renders and forwards input.
@@ -171,3 +181,11 @@ UniFFI 0.33, JNA 5.19.1, CameraX 1.7.0, zxing-cpp android 3.2.1.
   to GitHub, never installs without the Android installer's confirmation. Display modes cover the day screen;
   other screens (food search, weight/energy) still show kcal. Input fields are formatted without thousands
   separators (`inputText`), because "7,700" would parse back as 7.7.
+- 2026-12-06 (Glass): iOS 26-style glass on the navigation/control layer only (bars, header buttons, menus,
+  sheets, snackbar); content stays plain. New dependencies Backdrop + Shapes (Apache-2.0, GPL-compatible): a
+  lens shader and backdrop capture would otherwise be our own large, untested code. Navigation gained a bottom
+  bar (tabs replace the Weight/Settings entries of the ⋮ menu) and a "+" that opens Add food for the meal of the
+  current hour. Accent stays the existing blue, used only for the selected tab icon, "+" and primary buttons.
+  Below API 31 there is no blur at all on Android, so those phones get the solid style. Not done: true
+  "metaball" merging of separate glass shapes, tilt-driven highlights, glass for AlertDialogs/DatePicker and the
+  onboarding screen. The emulator (software GPU) auto-downgrades to SOLID; judge looks and speed on a phone.

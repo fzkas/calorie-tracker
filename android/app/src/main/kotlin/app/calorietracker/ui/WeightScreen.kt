@@ -1,5 +1,11 @@
 package app.calorietracker.ui
 
+import app.calorietracker.ui.glass.GlassHeader
+import app.calorietracker.ui.glass.GlassIconButton
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.HeaderTitle
+import app.calorietracker.ui.glass.TopChrome
+import app.calorietracker.ui.glass.chromePadding
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -56,7 +61,7 @@ private val RANGES = listOf(30, 90, 365)
 @Composable
 fun WeightScreen(
     vm: AppViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val today = remember { vm.today() }
     var days by remember { mutableIntStateOf(90) }
@@ -92,17 +97,16 @@ fun WeightScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.back), onBack)
-            Text(
-                stringResource(R.string.weight_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+    TopChrome {
+        GlassHeader {
+            onBack?.let { GlassIconButton(GlassIcons.Back, stringResource(R.string.back), it) }
+            HeaderTitle(stringResource(R.string.weight_title), Modifier.weight(1f))
         }
+    }
+    val chrome = chromePadding()
+    Column(Modifier.fillMaxSize().imePadding()) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(chrome).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             error?.let { Text(it.describe(), color = MaterialTheme.colorScheme.error) }

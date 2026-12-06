@@ -1,5 +1,11 @@
 package app.calorietracker.ui
 
+import app.calorietracker.ui.glass.GlassHeader
+import app.calorietracker.ui.glass.GlassIconButton
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.HeaderTitle
+import app.calorietracker.ui.glass.TopChrome
+import app.calorietracker.ui.glass.chromePadding
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -127,21 +132,20 @@ fun ScanScreen(
         }
     }
 
+    TopChrome {
+        GlassHeader {
+            GlassIconButton(GlassIcons.Back, stringResource(R.string.back), onBack)
+            HeaderTitle(stringResource(R.string.scan_barcode), Modifier.weight(1f))
+        }
+    }
+    val chrome = chromePadding()
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .imePadding()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(chrome),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.back), onBack)
-            Text(
-                stringResource(R.string.scan_barcode),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (hasCamera) {
                 Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(16.dp))) {

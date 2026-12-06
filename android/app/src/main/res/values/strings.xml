@@ -412,4 +412,11 @@
     <string name="about_text">Calorie Tracker %1$s (core %2$s). Free software under the GPL-3.0-or-later licence.</string>
     <string name="about_privacy">No account, no ads, no analytics. The app only goes online for Open Food Facts lookups you start and the update check.</string>
     <string name="about_sources">Food data: USDA FoodData Central SR Legacy (public domain); Open Food Facts (© Open Food Facts contributors, ODbL).</string>
+    <string name="tab_diary">Diary</string>
+    <string name="expand_tabs">Show all tabs</string>
+    <string name="clear_search">Clear search</string>
+    <string name="appearance">Appearance</string>
+    <string name="reduce_transparency">Reduce transparency</string>
+    <string name="reduce_transparency_hint">Solid bars, menus and sheets instead of see-through glass. Easier to read over busy content.</string>
+    <string name="glass_lab">Glass Lab (debug)</string>
 </resources>

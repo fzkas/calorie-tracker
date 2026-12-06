@@ -1,5 +1,11 @@
 package app.calorietracker.ui
 
+import app.calorietracker.ui.glass.GlassHeader
+import app.calorietracker.ui.glass.GlassIconButton
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.HeaderTitle
+import app.calorietracker.ui.glass.TopChrome
+import app.calorietracker.ui.glass.chromePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -191,22 +196,21 @@ fun FoodEditorScreen(
             if (n == null || per == null) emptyList() else checkFood(per, n)
         }
 
+    TopChrome {
+        GlassHeader {
+            GlassIconButton(GlassIcons.Back, stringResource(R.string.back), onBack)
+            HeaderTitle(stringResource(if (editing) R.string.edit_food else R.string.new_food), Modifier.weight(1f))
+        }
+    }
+    val chrome = chromePadding()
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
+            .padding(chrome)
             .padding(bottom = 24.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.back), onBack)
-            Text(
-                stringResource(if (editing) R.string.edit_food else R.string.new_food),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (screen.draft != null) InfoNote(stringResource(R.string.off_incomplete))
             TextInput(form.name, { form.name = it }, stringResource(R.string.food_name))

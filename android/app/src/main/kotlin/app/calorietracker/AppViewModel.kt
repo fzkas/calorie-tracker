@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.calorietracker.core.Appearance
 import app.calorietracker.core.Core
 import app.calorietracker.core.CoreException
 import app.calorietracker.core.DailyTargets
@@ -21,6 +22,8 @@ import app.calorietracker.core.offSearchUrl
 import app.calorietracker.core.PlanSettings
 import app.calorietracker.core.Profile
 import app.calorietracker.ui.describe
+import app.calorietracker.ui.glass.ChromeState
+import app.calorietracker.ui.glass.GlassEnvironment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,6 +91,9 @@ sealed interface Screen {
 
     /** Weight log, trend and the adaptive TDEE. */
     data object Weight : Screen
+
+    /** Debug builds only: every glass component over swappable backgrounds, with live token sliders. */
+    data object GlassLab : Screen
 
     /** The barcode scanner, for adding to [mealId] on [day]. */
     data class Scan(
@@ -175,6 +181,12 @@ class AppViewModel(
     /** The user tapped "Later" on the update banner (until the app restarts). */
     var updateBannerDismissed by mutableStateOf(false)
 
+    /** Glass tier, accessibility flags and tokens (kept here so Glass Lab tuning survives screen changes). */
+    val glass = GlassEnvironment()
+
+    /** The floating header/bar/overlay slots. */
+    val chrome = ChromeState()
+
     private suspend fun core(): Core = (getApplication<CalorieApp>()).core.await()
 
     fun today(): LocalDate = LocalDate.now()
@@ -187,11 +199,21 @@ class AppViewModel(
             prepareFoods()
             reload()
             runCatching { displayMode = call { it.displayMode() } }
+            loadAppearance()
             autoCheckForUpdate()
         }
     }
 
     // ---------- settings ----------
+
+    private suspend fun loadAppearance() {
+        runCatching { glass.reduceTransparency = call { it.appearance() }.reduceTransparency }
+    }
+
+    fun setReduceTransparency(on: Boolean) {
+        glass.reduceTransparency = on
+        change({ it.setAppearance(Appearance(reduceTransparency = on)) })
+    }
 
     fun changeDisplayMode(mode: DisplayMode) {
         displayMode = mode
@@ -253,6 +275,7 @@ class AppViewModel(
                 // The backup may come from another app version: same start-up steps as a fresh start.
                 prepareFoods()
                 displayMode = call { it.displayMode() }
+                loadAppearance()
                 dashboardOffset = 0
                 revision++
                 reload()
@@ -438,6 +461,25 @@ class AppViewModel(
 
     fun navigate(screen: Screen) {
         stack.add(screen)
+    }
+
+    /** A bottom-bar tab: its screen becomes the only one in the stack. */
+    fun selectTab(screen: Screen) {
+        stack.clear()
+        stack.add(screen)
+        chrome.barCollapsed = false
+    }
+
+    /**
+     * The bar's "+": add food to the dashboard's shown day, in the meal that fits the time of day
+     * (decided by the core: breakfast in the morning, and so on).
+     */
+    fun quickAdd() {
+        viewModelScope.launch {
+            val mealId =
+                runCatching { call { it.mealForHour(java.time.LocalTime.now().hour.toUByte()) } }.getOrNull() ?: return@launch
+            navigate(Screen.AddFood(today().plusDays(dashboardOffset.toLong()), mealId))
+        }
     }
 
     /** Replaces the current screen (e.g. the scanner by the food editor), so Back skips it. */

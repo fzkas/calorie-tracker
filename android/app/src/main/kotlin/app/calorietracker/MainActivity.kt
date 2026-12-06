@@ -5,12 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import app.calorietracker.ui.AddFoodScreen
 import app.calorietracker.ui.CalorieTheme
 import app.calorietracker.ui.DashboardScreen
@@ -39,28 +43,73 @@ import app.calorietracker.ui.WeightScreen
 import app.calorietracker.ui.ScanScreen
 import app.calorietracker.ui.SetTargetsScreen
 import app.calorietracker.ui.describe
+import app.calorietracker.ui.GlassLabScreen
+import app.calorietracker.ui.glass.GlassBottomBar
+import app.calorietracker.ui.glass.GlassHost
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.GlassSnackbar
+import app.calorietracker.ui.glass.GlassTab
 
 class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        vm.glass.readSystem(this)
         setContent {
             CalorieTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    val vm: AppViewModel = viewModel()
                     vm.setLanguage(resources.configuration.locales[0].language)
                     val snackbarHost = remember { SnackbarHostState() }
-                    Box(Modifier.fillMaxSize()) {
-                        AppContent(vm)
-                        SnackbarHost(
-                            snackbarHost,
-                            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding(),
-                        )
-                    }
+                    GlassHost(
+                        env = vm.glass,
+                        chrome = vm.chrome,
+                        bottomBar = { BottomBar(vm) },
+                        snackbar = { SnackbarHost(snackbarHost) { GlassSnackbar(it) } },
+                    ) { AppContent(vm) }
                     Snackbars(vm, snackbarHost)
                 }
             }
         }
+    }
+
+    // "Remove animations", high-contrast text and the like may have changed while the app was away.
+    override fun onResume() {
+        super.onResume()
+        vm.glass.readSystem(this)
+    }
+}
+
+/** The tab screens; the bar shows only on them. */
+private val Tabs = listOf(Screen.Dashboard, Screen.Weight, Screen.Settings)
+
+@Composable
+private fun BottomBar(vm: AppViewModel) {
+    val top = vm.stack.lastOrNull()
+    val visible = vm.state == AppState.Ready && vm.stack.size == 1 && top in Tabs
+    val reduceMotion = vm.glass.reduceMotion
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reduceMotion) fadeIn(snap()) else slideInVertically(spring(0.8f, 380f)) { it } + fadeIn(),
+        exit = if (reduceMotion) fadeOut(snap()) else slideOutVertically(spring(0.9f, 500f)) { it } + fadeOut(),
+    ) {
+        GlassBottomBar(
+            tabs =
+                listOf(
+                    GlassTab(GlassIcons.Today, stringResource(R.string.tab_diary)),
+                    GlassTab(GlassIcons.Trend, stringResource(R.string.weight_title)),
+                    GlassTab(GlassIcons.Sliders, stringResource(R.string.settings)),
+                ),
+            selected = Tabs.indexOf(top).coerceAtLeast(0),
+            onSelect = { vm.selectTab(Tabs[it]) },
+            actionIcon = GlassIcons.Plus,
+            actionLabel = stringResource(R.string.add_food),
+            onAction = vm::quickAdd,
+            collapsed = vm.chrome.barCollapsed,
+            expandLabel = stringResource(R.string.expand_tabs),
+            onExpand = { vm.chrome.barCollapsed = false },
+        )
     }
 }
 
@@ -87,18 +136,26 @@ private fun AppContent(vm: AppViewModel) {
             SetTargetsScreen(state = s, onSave = vm::saveTargets, onCancel = if (editing) vm::reload else null)
         }
         AppState.Ready -> {
-            BackHandler(enabled = vm.stack.size > 1) { vm.back() }
+            // Back leaves a pushed screen; on another tab it goes to the diary first.
+            BackHandler(enabled = vm.stack.size > 1 || vm.stack.last() != Screen.Dashboard) {
+                if (!vm.back()) vm.selectTab(Screen.Dashboard)
+            }
             when (val screen = vm.stack.last()) {
                 Screen.Dashboard ->
                     DashboardScreen(
                         vm = vm,
                         onAddFood = { day, meal -> vm.navigate(Screen.AddFood(day, meal)) },
                         onChangeTargets = vm::editTargets,
-                        onWeight = { vm.navigate(Screen.Weight) },
-                        onSettings = { vm.navigate(Screen.Settings) },
                     )
-                Screen.Settings -> SettingsScreen(vm, onBack = { vm.back() }, onChangeTargets = vm::editTargets)
-                Screen.Weight -> WeightScreen(vm, onBack = { vm.back() })
+                Screen.Settings ->
+                    SettingsScreen(
+                        vm,
+                        onBack = if (vm.stack.size > 1) ({ vm.back() }) else null,
+                        onChangeTargets = vm::editTargets,
+                        onGlassLab = { vm.navigate(Screen.GlassLab) },
+                    )
+                Screen.Weight -> WeightScreen(vm, onBack = if (vm.stack.size > 1) ({ vm.back() }) else null)
+                Screen.GlassLab -> GlassLabScreen(vm, onBack = { vm.back() })
                 is Screen.AddFood ->
                     AddFoodScreen(
                         vm = vm,

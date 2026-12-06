@@ -506,6 +506,18 @@ impl Core {
         Ok(self.store().meals()?.iter().map(meal_view).collect())
     }
 
+    /// The visible meal to add to at `hour` (0–23, local time): the built-in meal for that time of day
+    /// if it is shown, else the first visible meal. `None` only if no meal is visible.
+    pub fn meal_for_hour(&self, hour: u8) -> Result<Option<i64>, CoreError> {
+        let meals = self.store().meals()?;
+        let wanted = MealKind::for_hour(hour);
+        Ok(meals
+            .iter()
+            .find(|m| m.kind == Some(wanted))
+            .or(meals.first())
+            .map(|m| m.id))
+    }
+
     pub fn log_food(
         &self,
         day: String,

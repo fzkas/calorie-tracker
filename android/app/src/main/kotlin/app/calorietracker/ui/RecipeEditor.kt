@@ -1,5 +1,11 @@
 package app.calorietracker.ui
 
+import app.calorietracker.ui.glass.GlassHeader
+import app.calorietracker.ui.glass.GlassIconButton
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.HeaderTitle
+import app.calorietracker.ui.glass.TopChrome
+import app.calorietracker.ui.glass.chromePadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -150,22 +155,21 @@ fun RecipeEditorScreen(
     }
 
     val input = form.input()
+    TopChrome {
+        GlassHeader {
+            GlassIconButton(GlassIcons.Back, stringResource(R.string.back), onBack)
+            HeaderTitle(stringResource(if (editing) R.string.edit_recipe else R.string.new_recipe), Modifier.weight(1f))
+        }
+    }
+    val chrome = chromePadding()
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
+            .padding(chrome)
             .padding(bottom = 24.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.back), onBack)
-            Text(
-                stringResource(if (editing) R.string.edit_recipe else R.string.new_recipe),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             OutlinedTextField(
                 value = form.name,
@@ -324,11 +328,14 @@ private fun IngredientPicker(
         delay(150)
         results = runCatching { vm.call { it.searchFoods(query) } }.getOrDefault(emptyList())
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.back), onCancel)
-            Text(stringResource(R.string.add_ingredient), style = MaterialTheme.typography.titleLarge)
+    TopChrome {
+        GlassHeader {
+            GlassIconButton(GlassIcons.Back, stringResource(R.string.back), onCancel)
+            HeaderTitle(stringResource(R.string.add_ingredient), Modifier.weight(1f))
         }
+    }
+    val pickerChrome = chromePadding()
+    Column(Modifier.fillMaxSize().imePadding().padding(top = pickerChrome.calculateTopPadding())) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },

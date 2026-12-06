@@ -112,6 +112,32 @@ impl MealKind {
             _ => None,
         }
     }
+
+    /// The meal people usually log at `hour` (0–23, local time): breakfast until 10, lunch until 14,
+    /// snacks until 17, then dinner. Used to pick a meal for the quick "+" button.
+    pub fn for_hour(hour: u8) -> MealKind {
+        match hour {
+            0..=10 => MealKind::Breakfast,
+            11..=14 => MealKind::Lunch,
+            15..=16 => MealKind::Snacks,
+            _ => MealKind::Dinner,
+        }
+    }
+}
+
+#[cfg(test)]
+mod meal_kind_tests {
+    use super::MealKind;
+
+    #[test]
+    fn meal_for_hour() {
+        assert_eq!(MealKind::for_hour(7), MealKind::Breakfast);
+        assert_eq!(MealKind::for_hour(10), MealKind::Breakfast);
+        assert_eq!(MealKind::for_hour(12), MealKind::Lunch);
+        assert_eq!(MealKind::for_hour(16), MealKind::Snacks);
+        assert_eq!(MealKind::for_hour(19), MealKind::Dinner);
+        assert_eq!(MealKind::for_hour(23), MealKind::Dinner);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

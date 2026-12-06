@@ -66,4 +66,10 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.7.0")
     implementation("androidx.camera:camera-view:1.7.0")
     implementation("io.github.zxing-cpp:android:3.2.1")
+    // Liquid Glass chrome: Backdrop (Kyant0/AndroidLiquidGlass, Apache-2.0) samples the content behind the
+    // bars and draws it through AGSL lens/blur/highlight effects (API 33+; blur only on 31-32). It brings
+    // Kyant's "shapes" library (G2 continuous corners and capsules, Apache-2.0). Haze was the alternative,
+    // but it only blurs: no refraction or specular rim.
+    implementation("io.github.kyant0:backdrop:2.0.2")
+    implementation("io.github.kyant0:shapes:1.2.1") // used directly (Capsule, RoundedRectangle), so declared
 }

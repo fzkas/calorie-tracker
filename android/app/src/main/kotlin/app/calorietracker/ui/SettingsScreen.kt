@@ -1,5 +1,12 @@
 package app.calorietracker.ui
 
+import app.calorietracker.ui.glass.GlassHeader
+import app.calorietracker.ui.glass.GlassToggle
+import app.calorietracker.ui.glass.GlassIconButton
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.HeaderTitle
+import app.calorietracker.ui.glass.TopChrome
+import app.calorietracker.ui.glass.chromePadding
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -16,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -32,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,30 +72,54 @@ import java.time.LocalDate
 @Composable
 fun SettingsScreen(
     vm: AppViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onChangeTargets: () -> Unit,
+    onGlassLab: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.back), onBack)
-            Text(
-                stringResource(R.string.settings),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+    TopChrome {
+        GlassHeader {
+            onBack?.let { GlassIconButton(GlassIcons.Back, stringResource(R.string.back), it) }
+            HeaderTitle(stringResource(R.string.settings), Modifier.weight(1f))
         }
+    }
+    val chrome = chromePadding()
+    Column(Modifier.fillMaxSize().imePadding()) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(chrome).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             DisplaySection(vm)
+            AppearanceSection(vm)
             MealsSection(vm)
             TargetsSection(vm, onChangeTargets)
             LanguageSection()
             DataSection(vm)
             UpdatesSection(vm)
             AboutSection()
+            if (BuildConfig.DEBUG) TextButton(onClick = onGlassLab) { Text(stringResource(R.string.glass_lab)) }
             Spacer(Modifier.height(72.dp))
+        }
+    }
+}
+
+// ---------- appearance ----------
+
+@Composable
+private fun AppearanceSection(vm: AppViewModel) {
+    Section(stringResource(R.string.appearance)) {
+        val on = vm.glass.reduceTransparency
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = on, role = Role.Switch) { vm.setReduceTransparency(it) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.reduce_transparency))
+                Text(stringResource(R.string.reduce_transparency_hint), style = MaterialTheme.typography.bodySmall)
+            }
+            GlassToggle(checked = on, onCheckedChange = vm::setReduceTransparency, semantics = false)
         }
     }
 }
@@ -386,7 +415,11 @@ private fun UpdatesSection(vm: AppViewModel) {
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                Switch(checked = s.autoCheck, onCheckedChange = null)
+                GlassToggle(
+                    checked = s.autoCheck,
+                    onCheckedChange = { on -> vm.change({ it.setUpdateSettings(s.copy(autoCheck = on)) }) },
+                    semantics = false,
+                )
             }
         }
         UpdateStatus(vm, showIdleButton = true)

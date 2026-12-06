@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -23,12 +24,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +58,16 @@ import app.calorietracker.core.OffFoodView
 import app.calorietracker.NetException
 import app.calorietracker.core.Source
 import app.calorietracker.core.nutrientsForGrams
+import app.calorietracker.ui.glass.GlassHeader
+import app.calorietracker.ui.glass.GlassIconButton
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.GlassSearchField
+import app.calorietracker.ui.glass.GlassSheet
+import app.calorietracker.ui.glass.GlassTextButton
+import app.calorietracker.ui.glass.HeaderTitle
+import app.calorietracker.ui.glass.LocalGlass
+import app.calorietracker.ui.glass.TopChrome
+import app.calorietracker.ui.glass.chromePadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -188,32 +196,40 @@ fun AddFoodScreen(
         )
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.back), onBack)
-            Text(
-                stringResource(R.string.add_to_meal, resolvedMeal),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
+    TopChrome {
+        Column {
+            GlassHeader {
+                GlassIconButton(GlassIcons.Back, stringResource(R.string.back), onBack)
+                HeaderTitle(stringResource(R.string.add_to_meal, resolvedMeal), Modifier.weight(1f))
+            }
+            GlassSearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.search_my_foods),
+                clearLabel = stringResource(R.string.clear_search),
+                modifier = Modifier.padding(horizontal = LocalGlass.current.tokens.edgeInset),
             )
+            Row(
+                Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = LocalGlass.current.tokens.edgeInset, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassTextButton(stringResource(R.string.scan), onScan, primary = true)
+                GlassTextButton(stringResource(R.string.quick_add), { quickAdd = true })
+                GlassTextButton(stringResource(R.string.new_food), { onNewFood(query.trim()) })
+                GlassTextButton(stringResource(R.string.new_recipe), { onNewRecipe(query.trim()) })
+            }
         }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            label = { Text(stringResource(R.string.search_my_foods)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
-        FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onScan) { Text(stringResource(R.string.scan)) }
-            OutlinedButton(onClick = { quickAdd = true }) { Text(stringResource(R.string.quick_add)) }
-            OutlinedButton(onClick = { onNewFood(query.trim()) }) { Text(stringResource(R.string.new_food)) }
-            OutlinedButton(onClick = { onNewRecipe(query.trim()) }) { Text(stringResource(R.string.new_recipe)) }
-        }
-        error?.let { Text(it.describe(), Modifier.padding(16.dp)) }
+    }
 
-        LazyColumn(Modifier.fillMaxSize()) {
+    val chrome = chromePadding()
+    Column(Modifier.fillMaxSize().imePadding()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = chrome.calculateTopPadding(), bottom = chrome.calculateBottomPadding()),
+        ) {
+            error?.let { e -> item { Text(e.describe(), Modifier.padding(16.dp)) } }
             val found = results
             if (found == null) {
                 if (recents.isNotEmpty()) {
@@ -401,11 +417,8 @@ private fun RecipeSheet(
 ) {
     // One portion by default when the recipe has portions, else 100 g.
     val amount = remember(recipe.id) { AmountState.default(recipe.servings) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    GlassSheet(onDismiss = onDismiss, title = recipe.name) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(recipe.name, style = MaterialTheme.typography.titleLarge)
             Text(
                 listOf(
@@ -422,7 +435,6 @@ private fun RecipeSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.add_to_meal, mealName)) }
             TextButton(onClick = onEdit) { Text(stringResource(R.string.edit_recipe)) }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -484,11 +496,8 @@ private fun AmountSheet(
         remember(food.id) {
             AmountState.default(food.servings, recent?.lastGrams, recent?.lastServingLabel, recent?.lastServingCount)
         }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    GlassSheet(onDismiss = onDismiss, title = food.title()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(food.title(), style = MaterialTheme.typography.titleLarge)
             if (food.localName != null) {
                 Text(
@@ -528,7 +537,6 @@ private fun AmountSheet(
                     TextButton(onClick = onCopy) { Text(stringResource(R.string.copy_as_my_food)) }
                 }
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }

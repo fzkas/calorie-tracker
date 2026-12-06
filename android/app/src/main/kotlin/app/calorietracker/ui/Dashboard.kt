@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -23,19 +24,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +64,20 @@ import app.calorietracker.core.ServingView
 import app.calorietracker.core.TargetMethod
 import app.calorietracker.core.nutrientsForGrams
 import app.calorietracker.core.planTargets
+import app.calorietracker.ui.glass.GlassGroup
+import app.calorietracker.ui.glass.GlassGroupIcon
+import app.calorietracker.ui.glass.GlassGroupText
+import app.calorietracker.ui.glass.GlassHeader
+import app.calorietracker.ui.glass.GlassIconButton
+import app.calorietracker.ui.glass.GlassIcons
+import app.calorietracker.ui.glass.GlassMenu
+import app.calorietracker.ui.glass.GlassMenuItem
+import app.calorietracker.ui.glass.GlassSheet
+import app.calorietracker.ui.glass.LocalGlass
+import app.calorietracker.ui.glass.MenuAnchor
+import app.calorietracker.ui.glass.TopChrome
+import app.calorietracker.ui.glass.chromePadding
+import app.calorietracker.ui.glass.menuAnchor
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -110,8 +121,6 @@ fun DashboardScreen(
     vm: AppViewModel,
     onAddFood: (LocalDate, Long) -> Unit,
     onChangeTargets: () -> Unit,
-    onWeight: () -> Unit,
-    onSettings: () -> Unit,
 ) {
     val today = remember { vm.today() }
     val pager = rememberPagerState(initialPage = TODAY_PAGE + vm.dashboardOffset) { PAGE_COUNT }
@@ -126,112 +135,77 @@ fun DashboardScreen(
         shownComplete = runCatching { vm.call { it.dayComplete(shownDay.toString()) } }.getOrDefault(true)
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton("‹", stringResource(R.string.previous_day), {
-                scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
-            })
-            Text(
-                dayLabel(shownDay, today),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .clickable(onClickLabel = stringResource(R.string.go_to_today)) {
-                            scope.launch { pager.animateScrollToPage(TODAY_PAGE) }
-                        }.semantics { heading() },
-            )
-            GlyphButton("›", stringResource(R.string.next_day), {
-                scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
-            })
-            Box {
-                GlyphButton("⋮", stringResource(R.string.more_options), { menuOpen = true })
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.copy_previous_day_here)) },
-                        onClick = {
-                            menuOpen = false
-                            val to = shownDay
-                            vm.change({ it.copyDay(to.minusDays(1).toString(), to.toString()) }, ::copyDone)
-                        },
+    val menuAnchor = remember { MenuAnchor() }
+    TopChrome {
+        GlassHeader {
+            // Empty space the size of the ⋮ button keeps the day capsule centred.
+            Spacer(Modifier.size(LocalGlass.current.tokens.headerButton))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                GlassGroup {
+                    GlassGroupIcon(GlassIcons.Back, stringResource(R.string.previous_day), {
+                        scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+                    })
+                    GlassGroupText(
+                        dayLabel(shownDay, today),
+                        onClick = { scope.launch { pager.animateScrollToPage(TODAY_PAGE) } },
+                        onClickLabel = stringResource(R.string.go_to_today),
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.copy_day_to)) },
-                        onClick = {
-                            menuOpen = false
-                            copyRequest = CopyRequest.Day(shownDay)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (shownComplete) R.string.mark_not_fully_logged else R.string.mark_fully_logged,
-                                ),
-                            )
-                        },
-                        onClick = {
-                            menuOpen = false
-                            val day = shownDay.toString()
-                            val complete = !shownComplete
-                            vm.change({ it.setDayComplete(day, complete) })
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.weight_menu)) },
-                        onClick = {
-                            menuOpen = false
-                            onWeight()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.change_targets)) },
-                        onClick = {
-                            menuOpen = false
-                            onChangeTargets()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.settings)) },
-                        onClick = {
-                            menuOpen = false
-                            onSettings()
-                        },
-                    )
+                    GlassGroupIcon(GlassIcons.Forward, stringResource(R.string.next_day), {
+                        scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+                    })
                 }
             }
-        }
-
-        // A newer version was found by the daily check: offer it, never install by itself.
-        val update = vm.update
-        if (!vm.updateBannerDismissed &&
-            (update is app.calorietracker.UpdateState.Available || update is app.calorietracker.UpdateState.Downloading)
-        ) {
-            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    UpdateStatus(vm, showIdleButton = false)
-                    TextButton(onClick = { vm.updateBannerDismissed = true }) { Text(stringResource(R.string.later)) }
-                }
-            }
-        }
-
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
-            val day = today.plusDays((page - TODAY_PAGE).toLong())
-            DayPage(
-                vm = vm,
-                day = day,
-                onAddFood = { mealId -> onAddFood(day, mealId) },
-                onOpenEntry = { entry, meals -> openEntry = entry to meals },
-                onCopyMealFromPreviousDay = { meal ->
-                    vm.change(
-                        { it.copyMeal(day.minusDays(1).toString(), meal.id, day.toString(), meal.id) },
-                        ::copyDone,
-                    )
-                },
-                onCopyMealTo = { meal -> copyRequest = CopyRequest.Meal(day, meal) },
+            GlassIconButton(
+                GlassIcons.More,
+                stringResource(R.string.more_options),
+                { menuOpen = true },
+                Modifier.menuAnchor(menuAnchor),
             )
         }
+    }
+    GlassMenu(
+        expanded = menuOpen,
+        onDismiss = { menuOpen = false },
+        anchor = menuAnchor,
+        label = stringResource(R.string.more_options),
+    ) {
+        GlassMenuItem(stringResource(R.string.copy_previous_day_here)) {
+            menuOpen = false
+            val to = shownDay
+            vm.change({ it.copyDay(to.minusDays(1).toString(), to.toString()) }, ::copyDone)
+        }
+        GlassMenuItem(stringResource(R.string.copy_day_to)) {
+            menuOpen = false
+            copyRequest = CopyRequest.Day(shownDay)
+        }
+        GlassMenuItem(stringResource(if (shownComplete) R.string.mark_not_fully_logged else R.string.mark_fully_logged)) {
+            menuOpen = false
+            val day = shownDay.toString()
+            val complete = !shownComplete
+            vm.change({ it.setDayComplete(day, complete) })
+        }
+        GlassMenuItem(stringResource(R.string.change_targets)) {
+            menuOpen = false
+            onChangeTargets()
+        }
+    }
+
+    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+        val day = today.plusDays((page - TODAY_PAGE).toLong())
+        DayPage(
+            vm = vm,
+            day = day,
+            onAddFood = { mealId -> onAddFood(day, mealId) },
+            onOpenEntry = { entry, meals -> openEntry = entry to meals },
+            onCopyMealFromPreviousDay = { meal ->
+                vm.change(
+                    { it.copyMeal(day.minusDays(1).toString(), meal.id, day.toString(), meal.id) },
+                    ::copyDone,
+                )
+            },
+            onCopyMealTo = { meal -> copyRequest = CopyRequest.Meal(day, meal) },
+        )
     }
 
     openEntry?.let { (entry, meals) ->
@@ -285,12 +259,34 @@ private fun DayPage(
         return
     }
     val activeMeals = current.meals.map { it.meal }.filter { !it.archived }
+    val chrome = chromePadding()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        // The list scrolls under the floating header and bar; the padding keeps its ends clear of them.
+        contentPadding =
+            PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = chrome.calculateTopPadding() + 8.dp,
+                bottom = chrome.calculateBottomPadding() + 16.dp,
+            ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // A newer version was found by the daily check: offer it, never install by itself.
+        val update = vm.update
+        if (!vm.updateBannerDismissed &&
+            (update is app.calorietracker.UpdateState.Available || update is app.calorietracker.UpdateState.Downloading)
+        ) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        UpdateStatus(vm, showIdleButton = false)
+                        TextButton(onClick = { vm.updateBannerDismissed = true }) { Text(stringResource(R.string.later)) }
+                    }
+                }
+            }
+        }
         val mode = vm.displayMode
         if (mode != DisplayMode.JUST_LOG) item { SummaryCard(current.totals, current.targets, mode) }
         if (!complete) item { InfoNote(stringResource(R.string.day_not_fully_logged_note)) }
@@ -418,7 +414,20 @@ private fun MealCard(
     onCopyTo: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val anchor = remember { MenuAnchor() }
     val name = meal.meal.name()
+    GlassMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, anchor = anchor, label = stringResource(R.string.meal_options, name)) {
+        if (!meal.meal.archived) {
+            GlassMenuItem(stringResource(R.string.same_as_previous_day)) {
+                menuOpen = false
+                onCopyFromPreviousDay()
+            }
+        }
+        GlassMenuItem(stringResource(R.string.copy_meal_to)) {
+            menuOpen = false
+            onCopyTo()
+        }
+    }
     Card {
         Column(Modifier.fillMaxWidth()) {
             Row(
@@ -431,26 +440,8 @@ private fun MealCard(
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 NumbersText(meal.totals, mode)
-                Box {
+                Box(Modifier.menuAnchor(anchor)) {
                     GlyphButton("⋮", stringResource(R.string.meal_options, name), { menuOpen = true })
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        if (!meal.meal.archived) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.same_as_previous_day)) },
-                                onClick = {
-                                    menuOpen = false
-                                    onCopyFromPreviousDay()
-                                },
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.copy_meal_to)) },
-                            onClick = {
-                                menuOpen = false
-                                onCopyTo()
-                            },
-                        )
-                    }
                 }
             }
             meal.entries.forEach { e ->
@@ -531,11 +522,8 @@ private fun EntrySheet(
             )
         }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+    GlassSheet(onDismiss = onDismiss, title = entry.label) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(entry.label, style = MaterialTheme.typography.titleLarge)
             val loaded = servings
             if (oldGrams != null && loaded != null) {
@@ -578,7 +566,6 @@ private fun EntrySheet(
                 vm.change({ it.deleteEntry(entry.id) }, undoable(R.string.deleted_entry, entry.label))
                 onDismiss()
             }) { Text(stringResource(R.string.delete)) }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
