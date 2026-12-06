@@ -3,6 +3,7 @@ package app.calorietracker.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +53,10 @@ import app.calorietracker.core.MealView
 import app.calorietracker.core.NutrientValues
 import app.calorietracker.core.Prep
 import app.calorietracker.core.RecentFoodView
+import app.calorietracker.core.Source
 import app.calorietracker.core.nutrientsForGrams
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val RECENT_LIMIT = 20u
 
@@ -73,6 +77,7 @@ fun AddFoodScreen(
     onBack: () -> Unit,
     onNewFood: (String) -> Unit,
     onEditFood: (Long) -> Unit,
+    onCopyFood: (Long) -> Unit,
 ) {
     val day = screen.day.toString()
     var query by remember { mutableStateOf("") }
@@ -81,6 +86,8 @@ fun AddFoodScreen(
     var results by remember { mutableStateOf<List<FoodView>?>(null) }
     var selected by remember { mutableStateOf<Pair<FoodView, RecentFoodView?>?>(null) }
     var quickAdd by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<FoodView?>(null) }
+    val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<CoreException?>(null) }
 
     LaunchedEffect(vm.revision) {
@@ -115,7 +122,7 @@ fun AddFoodScreen(
     fun logRecent(r: RecentFoodView) {
         vm.change(
             { it.logFood(day, screen.mealId, r.food.id, r.lastGrams, r.lastServingLabel, r.lastServingCount) },
-            added(r.food.name, resolvedMeal),
+            added(r.food.title(), resolvedMeal),
         )
     }
 
@@ -151,10 +158,10 @@ fun AddFoodScreen(
                         val amount = amountText(r.lastGrams, r.lastServingLabel, r.lastServingCount)
                         val kcal = nutrientsForGrams(r.food.per100g, r.lastGrams).kcal
                         FoodRow(
-                            title = r.food.name,
+                            title = r.food.title(),
                             subtitle = stringResource(R.string.recent_line, amount, fmt(kcal)),
                             onClick = { selected = r.food to r },
-                            quickAddLabel = stringResource(R.string.add_again, r.food.name, amount),
+                            quickAddLabel = stringResource(R.string.add_again, r.food.title(), amount),
                             onQuickAdd = { logRecent(r) },
                         )
                     }
@@ -162,7 +169,7 @@ fun AddFoodScreen(
                 if (favorites.isNotEmpty()) {
                     item { ListHeader(stringResource(R.string.favorites)) }
                     items(favorites, key = { "f" + it.id }) { f ->
-                        FoodRow(f.name, foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
+                        FoodRow(f.title(), foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
                     }
                 }
                 if (recents.isEmpty() && favorites.isEmpty()) {
@@ -170,7 +177,7 @@ fun AddFoodScreen(
                 }
             } else {
                 items(found, key = { "s" + it.id }) { f ->
-                    FoodRow(f.name, foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
+                    FoodRow(f.title(), foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
                 }
                 item {
                     TextButton(onClick = { onNewFood(query.trim()) }, modifier = Modifier.padding(8.dp)) {
@@ -195,7 +202,7 @@ fun AddFoodScreen(
             mealName = resolvedMeal,
             onDismiss = { selected = null },
             onLog = { grams, label, count ->
-                vm.change({ it.logFood(day, screen.mealId, food.id, grams, label, count) }, added(food.name, resolvedMeal))
+                vm.change({ it.logFood(day, screen.mealId, food.id, grams, label, count) }, added(food.title(), resolvedMeal))
                 selected = null
             },
             onToggleFavorite = {
@@ -205,6 +212,31 @@ fun AddFoodScreen(
             onEdit = {
                 selected = null
                 onEditFood(food.id)
+            },
+            onCopy = {
+                selected = null
+                onCopyFood(food.id)
+            },
+            onRename = { renaming = food },
+        )
+    }
+
+    renaming?.let { food ->
+        RenameDialog(
+            food = food,
+            onDismiss = { renaming = null },
+            onSave = { name ->
+                renaming = null
+                scope.launch {
+                    try {
+                        vm.call { it.setLocalName(food.id, name) }
+                        val updated = vm.call { it.food(food.id) }
+                        selected = selected?.let { (_, r) -> updated to r }
+                        vm.refresh()
+                    } catch (e: CoreException) {
+                        error = e
+                    }
+                }
             },
         )
     }
@@ -224,6 +256,7 @@ fun AddFoodScreen(
 private fun foodSubtitle(f: FoodView): String {
     val parts = mutableListOf<String>()
     f.brand?.let { parts += it }
+    if (f.source != Source.USER) parts += f.source.label()
     parts += stringResource(R.string.kcal_per_100g, fmt(f.per100g.kcal))
     if (f.favorite) parts += stringResource(R.string.favorite_mark)
     return parts.joinToString(" · ")
@@ -270,6 +303,8 @@ private fun AmountSheet(
     onLog: (Double, String?, Double?) -> Unit,
     onToggleFavorite: () -> Unit,
     onEdit: () -> Unit,
+    onCopy: () -> Unit,
+    onRename: () -> Unit,
 ) {
     val amount =
         remember(food.id) {
@@ -280,7 +315,14 @@ private fun AmountSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(food.name, style = MaterialTheme.typography.titleLarge)
+            Text(food.title(), style = MaterialTheme.typography.titleLarge)
+            if (food.localName != null) {
+                Text(
+                    stringResource(R.string.original_name, food.name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             val details =
                 listOfNotNull(
                     food.brand,
@@ -300,15 +342,48 @@ private fun AmountSheet(
                 enabled = amount.grams != null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.add_to_meal, mealName)) }
-            Row {
+            FlowRow {
                 TextButton(onClick = onToggleFavorite) {
                     Text(stringResource(if (food.favorite) R.string.remove_favorite else R.string.add_favorite))
                 }
-                TextButton(onClick = onEdit) { Text(stringResource(R.string.edit_food)) }
+                if (food.source == Source.USER) {
+                    TextButton(onClick = onEdit) { Text(stringResource(R.string.edit_food)) }
+                } else {
+                    // Database foods aren't edited in place (a re-import would undo it): rename or copy.
+                    TextButton(onClick = onRename) { Text(stringResource(R.string.rename_food)) }
+                    TextButton(onClick = onCopy) { Text(stringResource(R.string.copy_as_my_food)) }
+                }
             }
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+/** The user's own name for a food (in the current language); blank or "original" removes it. */
+@Composable
+private fun RenameDialog(
+    food: FoodView,
+    onDismiss: () -> Unit,
+    onSave: (String?) -> Unit,
+) {
+    var name by remember { mutableStateOf(food.localName ?: "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rename_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.rename_hint, food.name), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(name.trim().ifEmpty { null }) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.use_original_name)) } },
+    )
 }
 
 @Composable

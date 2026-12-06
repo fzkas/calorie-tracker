@@ -57,6 +57,19 @@ impl Store {
         grams: f64,
         serving: Option<(&str, f64)>,
     ) -> Result<i64> {
+        self.log_food_as(day, meal_id, food_id, grams, serving, None)
+    }
+
+    /// Like [`Store::log_food`], with the entry's label given (e.g. the food's local name).
+    pub fn log_food_as(
+        &self,
+        day: Day,
+        meal_id: i64,
+        food_id: i64,
+        grams: f64,
+        serving: Option<(&str, f64)>,
+        label: Option<&str>,
+    ) -> Result<i64> {
         valid_grams(grams)?;
         let food = self.food(food_id)?;
         let snapshot = food.data.per_100g.for_grams(grams);
@@ -67,7 +80,7 @@ impl Store {
             LogSource::Food {
                 food_id: Some(food_id),
             },
-            &food.data.name,
+            label.unwrap_or(&food.data.name),
             Some(grams),
             serving,
             &snapshot,

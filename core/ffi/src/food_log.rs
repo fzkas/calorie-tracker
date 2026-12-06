@@ -6,6 +6,8 @@ use ct_domain::model::{Food, FoodData, FoodSource, LogEntry, LogSource, Meal, Me
 use ct_domain::plausibility::{self, Issue};
 use ct_domain::{Day, Nutrients};
 
+use ct_store::Store;
+
 use crate::{Core, CoreError, DailyTargets, parse_day};
 
 // ---------- records ----------
@@ -102,6 +104,9 @@ impl From<Issue> for FoodIssue {
 pub struct FoodView {
     pub id: i64,
     pub name: String,
+    /// The name in the UI language (the user's own name, or a bundled translation), if there is one.
+    /// Show this instead of `name` when present.
+    pub local_name: Option<String>,
     pub brand: Option<String>,
     pub barcode: Option<String>,
     pub source: Source,
@@ -194,6 +199,15 @@ pub struct DayLog {
 
 // ---------- conversions ----------
 
+/// A food as the UI sees it, with its name in `lang`.
+pub(crate) fn food_view_in(store: &Store, lang: &str, f: Food) -> Result<FoodView, CoreError> {
+    let local_name = store.local_name(f.id, lang)?;
+    Ok(FoodView {
+        local_name,
+        ..food_view(f)
+    })
+}
+
 fn food_view(f: Food) -> FoodView {
     let issues = plausibility::check_per_100g(&f.data.per_100g)
         .into_iter()
@@ -202,6 +216,7 @@ fn food_view(f: Food) -> FoodView {
     FoodView {
         id: f.id,
         name: f.data.name,
+        local_name: None,
         brand: f.data.brand,
         barcode: f.data.barcode,
         source: match f.data.source {
@@ -352,53 +367,123 @@ pub fn check_food(values_per_grams: f64, nutrients: NutrientValues) -> Vec<FoodI
 
 // ---------- Core methods ----------
 
-const RESULT_LIMIT: usize = 100;
+const RESULT_LIMIT: usize = 50;
+
+impl Core {
+    /// Updates one food in the search index (if built) after it changed in the store.
+    pub(crate) fn reindex(&self, store: &Store, id: i64) -> Result<(), CoreError> {
+        let mut index = self.index();
+        if let Some(index) = index.as_mut() {
+            match store.search_rows(Some(id))?.pop() {
+                Some(row) => index.upsert(search_doc(row)),
+                None => index.remove(id),
+            }
+        }
+        Ok(())
+    }
+
+    fn view(&self, store: &Store, f: Food) -> Result<FoodView, CoreError> {
+        food_view_in(store, &self.lang(), f)
+    }
+}
+
+pub(crate) fn search_doc(r: ct_store::SearchRow) -> ct_search::Doc {
+    ct_search::Doc {
+        id: r.id,
+        name: r.name,
+        brand: r.brand,
+        aliases: r.aliases,
+        favorite: r.favorite,
+        user_food: r.user_food,
+        uses: r.uses,
+    }
+}
 
 #[uniffi::export]
 impl Core {
     pub fn create_food(&self, input: FoodInput) -> Result<i64, CoreError> {
-        Ok(self.store().create_food(&food_data(input)?)?)
+        let store = self.store();
+        let id = store.create_food(&food_data(input)?)?;
+        self.reindex(&store, id)?;
+        Ok(id)
     }
 
     /// Replaces a food. Past log entries keep their own nutrient snapshots.
     pub fn update_food(&self, id: i64, input: FoodInput) -> Result<(), CoreError> {
-        Ok(self.store().update_food(id, &food_data(input)?)?)
+        let store = self.store();
+        store.update_food(id, &food_data(input)?)?;
+        self.reindex(&store, id)
     }
 
     pub fn food(&self, id: i64) -> Result<FoodView, CoreError> {
-        Ok(food_view(self.store().food(id)?))
+        let store = self.store();
+        let f = store.food(id)?;
+        self.view(&store, f)
     }
 
     pub fn delete_food(&self, id: i64) -> Result<(), CoreError> {
-        Ok(self.store().delete_food(id)?)
+        let store = self.store();
+        store.delete_food(id)?;
+        self.reindex(&store, id)
     }
 
     pub fn set_favorite(&self, id: i64, favorite: bool) -> Result<(), CoreError> {
-        Ok(self.store().set_favorite(id, favorite)?)
+        let store = self.store();
+        store.set_favorite(id, favorite)?;
+        self.reindex(&store, id)
     }
 
-    /// Your foods matching every word of `query`, ignoring case and accents. Favorites first.
+    /// Sets the user's own name for a food in the current UI language (`None` or blank removes it).
+    /// It is shown instead of the original name and found by search.
+    pub fn set_local_name(&self, id: i64, name: Option<String>) -> Result<(), CoreError> {
+        let store = self.store();
+        store.set_user_alias(id, &self.lang(), name.as_deref())?;
+        self.reindex(&store, id)
+    }
+
+    /// Builds the search index now (it is otherwise built by the first search). Call it in the
+    /// background after start-up so the first search is instant.
+    pub fn warm_up(&self) -> Result<(), CoreError> {
+        let store = self.store();
+        let mut index = self.index();
+        if index.is_none() {
+            *index = Some(ct_search::Index::from_docs(
+                store.search_rows(None)?.into_iter().map(search_doc),
+            ));
+        }
+        Ok(())
+    }
+
+    /// All foods (yours, USDA, ...) matching `query`: words in any order, prefixes, accents and one
+    /// typo per word forgiven; translated and your own names count. Best matches first.
     pub fn search_foods(&self, query: String) -> Result<Vec<FoodView>, CoreError> {
-        Ok(self
-            .store()
-            .search_foods(&query, RESULT_LIMIT)?
-            .into_iter()
-            .map(food_view)
-            .collect())
+        self.warm_up()?;
+        let store = self.store();
+        let ids = self
+            .index()
+            .as_ref()
+            .map(|i| i.search(&query, RESULT_LIMIT))
+            .unwrap_or_default();
+        ids.into_iter()
+            .map(|id| {
+                let f = store.food(id)?;
+                self.view(&store, f)
+            })
+            .collect()
     }
 
     pub fn favorite_foods(&self) -> Result<Vec<FoodView>, CoreError> {
-        Ok(self
-            .store()
+        let store = self.store();
+        store
             .favorite_foods()?
             .into_iter()
-            .map(food_view)
-            .collect())
+            .map(|f| self.view(&store, f))
+            .collect()
     }
 
     pub fn recent_foods(&self, limit: u32) -> Result<Vec<RecentFoodView>, CoreError> {
-        Ok(self
-            .store()
+        let store = self.store();
+        store
             .recent_foods(limit as usize)?
             .into_iter()
             .map(|r| {
@@ -406,14 +491,14 @@ impl Core {
                     Some((l, c)) => (Some(l), Some(c)),
                     None => (None, None),
                 };
-                RecentFoodView {
-                    food: food_view(r.food),
+                Ok(RecentFoodView {
+                    food: self.view(&store, r.food)?,
                     last_grams: r.last_grams,
                     last_serving_label: label,
                     last_serving_count: count,
-                }
+                })
             })
-            .collect())
+            .collect()
     }
 
     /// Meals available for logging, in display order.
@@ -431,13 +516,17 @@ impl Core {
         serving_count: Option<f64>,
     ) -> Result<LogEntryView, CoreError> {
         let store = self.store();
-        let id = store.log_food(
+        // The entry is labelled with the food's name in the UI language, as the user saw it.
+        let label = store.local_name(food_id, &self.lang())?;
+        let id = store.log_food_as(
             parse_day(&day)?,
             meal_id,
             food_id,
             grams,
             serving_arg(&serving_label, serving_count),
+            label.as_deref(),
         )?;
+        self.reindex(&store, food_id)?; // one more use: ranks higher in search
         Ok(entry_view(store.entry(id)?))
     }
 

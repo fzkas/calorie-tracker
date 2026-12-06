@@ -6,6 +6,7 @@ import app.calorietracker.R
 import androidx.compose.ui.platform.LocalContext
 import app.calorietracker.core.Activity
 import app.calorietracker.core.FoodIssue
+import app.calorietracker.core.FoodView
 import app.calorietracker.core.MealKindView
 import app.calorietracker.core.MealView
 import app.calorietracker.core.Source
@@ -88,6 +89,9 @@ fun MealView.mealName(context: android.content.Context): String =
             MealKindView.SNACKS, null -> R.string.meal_snacks
         },
     )
+
+/** The name to show: the user's own or translated name if there is one, else the original. */
+fun FoodView.title(): String = localName ?: name
 
 @Composable
 fun Source.label(): String =

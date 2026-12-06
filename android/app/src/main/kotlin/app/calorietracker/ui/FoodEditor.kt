@@ -75,7 +75,7 @@ private class FoodForm(
     val servings = mutableStateListOf<ServingRow>()
 
     fun load(f: FoodView) {
-        name = f.name
+        name = f.title()
         brand = f.brand ?: ""
         barcode = f.barcode ?: ""
         prep = f.prep
@@ -148,8 +148,8 @@ fun FoodEditorScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     val editing = screen.foodId != null
 
-    LaunchedEffect(screen.foodId) {
-        val id = screen.foodId ?: return@LaunchedEffect
+    LaunchedEffect(screen.foodId, screen.copyFromId) {
+        val id = screen.foodId ?: screen.copyFromId ?: return@LaunchedEffect
         try {
             form.load(vm.call { it.food(id) })
         } catch (e: CoreException) {

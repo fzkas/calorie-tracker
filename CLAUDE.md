@@ -33,7 +33,16 @@ exact manual checks for the phone.
 - The Android app is a thin Compose UI that calls the generated bindings through JNA.
   Generated code is in `android/app/build/generated/uniffi/kotlin`. The `.so` files go in
   `android/app/src/main/jniLibs`. Both are build outputs and are not committed.
-- Planned crates: `search`, `providers` (`FoodProvider` trait: local/USDA/OFF), `backup`, `tools/usda-import`.
+- **`core/search` (`ct-search`)**: pure in-memory index over all foods (name, aliases, brand as folded words).
+  Every query word must match (exact/plural > prefix > inside a compound word > one typo). Ranking adds the
+  first-word match, short names, favorites, use count, own foods and foods with aliases (the common ones).
+  `Core` builds it lazily (`warm_up`) and updates single foods via `reindex` after each change.
+- **USDA data**: `tools/usda-import` (desktop only) converts the SR Legacy CSV into
+  `android/app/src/main/assets/usda/{foods.json,version.txt}` (committed, ~1.2 MB); `scripts/usda-import.sh`
+  downloads the CSV into `data/usda-raw/` (git-ignored) and runs it. Hungarian names live in
+  `data/usda-aliases-hu.tsv`. At start the app imports the file if its version differs (`import_usda`, an upsert
+  by `(source, source_id)` that keeps ids, favorites and user names).
+- Planned crates: `providers` (`FoodProvider` trait: local/USDA/OFF), `backup`.
 
 ## Data rules
 - Food nutrients are per 100 g. Log entries store a frozen absolute snapshot (editing/deleting a food never
@@ -45,6 +54,7 @@ exact manual checks for the phone.
 
 ## Commands
 - Build everything into an APK: `scripts/build-android.sh [debug|release]`.
+- Rebuild the bundled USDA file (after editing the alias table): `scripts/usda-import.sh`.
 - Rust: `cargo test`, `cargo clippy --all-targets`, `cargo fmt`. These use rustup's Rust: `. ~/.cargo/env`
   first, because the Arch `rust` package has no Android targets.
 - Toolchain: JDK in `~/code/Android/jdk` and SDK in `~/code/Android/Sdk` (shared with the workout-tracker
@@ -93,6 +103,15 @@ UniFFI 0.33, JNA 5.19.1.
   `restore_entry` puts it back with its id and position; undoing an add or copy calls `delete_entries`.
   Copying a meal/day copies the snapshots (not the current food values). The plausibility check runs live in the
   food editor and only shows neutral notes. Meal rename/add/reorder exists in the store but has no UI until M8.
+- 2026-12-06 (M4): USDA SR Legacy only (7,448 foods after dropping baby foods and lab samples); Foundation Foods
+  can be added later. USDA carbohydrate is "by difference" (includes fiber); it is converted to the EU
+  convention (carbs − fiber) so all foods agree with EU labels. Salt = sodium × 2.5. Ounce/pound portions are
+  dropped; "1 slice" becomes "slice". Search is an in-memory index (not SQLite FTS): ~3 ms for a query on
+  desktop, no extra dependency, typo tolerance. Aliases are a `food_aliases` table (migration 0002); bundled
+  ones are replaced on re-import, user ones (one per food and language, `set_local_name`) never. The UI
+  language is passed to the core (`set_language`): `FoodView.local_name` and log labels use it. USDA foods are
+  not edited in place (a re-import would undo it): the UI offers rename and "copy as my food".
+  New dependency: `csv` in the import tool only (USDA quotes fields containing commas); not in the app.
 - 2026-12-06: Updates. A native app can't hot-swap its code the way the workout tracker's web bundle does, so
   every update is a new APK. M8 adds an in-app update check: the app polls GitHub Releases, downloads the
   APK and hands it to the Android installer (needs INTERNET + REQUEST_INSTALL_PACKAGES). It can be turned off

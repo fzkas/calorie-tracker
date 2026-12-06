@@ -3,6 +3,7 @@
 //! `Store` owns one connection. Repositories are plain methods on `Store`, split by table into
 //! modules. All conversions between domain types and SQL live here.
 
+mod aliases;
 mod error;
 mod foods;
 mod goals;
@@ -16,6 +17,7 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
+pub use aliases::{FoodAlias, SearchRow};
 pub use error::{Error, Result};
 pub use foods::RecentFood;
 pub use migrations::SCHEMA_VERSION;

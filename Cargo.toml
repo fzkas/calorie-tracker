@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core/domain", "core/store", "core/ffi"]
+members = ["core/domain", "core/store", "core/search", "core/ffi", "tools/usda-import"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ct-domain = { path = "core/domain" }
 ct-store = { path = "core/store" }
+ct-search = { path = "core/search" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

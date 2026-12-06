@@ -3,6 +3,7 @@
 
 mod food_log;
 mod targets;
+mod usda;
 
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -131,6 +132,10 @@ pub struct DailyTargets {
 #[derive(uniffi::Object)]
 pub struct Core {
     store: Mutex<Store>,
+    /// The search index, built on first use. Lock order: `store` before `index`.
+    index: Mutex<Option<ct_search::Index>>,
+    /// UI language ("en", "hu"): picks which alias is a food's local name.
+    lang: Mutex<String>,
 }
 
 #[uniffi::export]
@@ -140,6 +145,8 @@ impl Core {
     pub fn open(path: String) -> Result<Arc<Core>, CoreError> {
         Ok(Arc::new(Core {
             store: Mutex::new(Store::open(path)?),
+            index: Mutex::new(None),
+            lang: Mutex::new("en".into()),
         }))
     }
 
@@ -234,6 +241,21 @@ impl Core {
         // A panic while holding the lock can't leave SQLite half-written (transactions roll back),
         // so it is safe to keep using the store.
         self.store.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub(crate) fn index(&self) -> MutexGuard<'_, Option<ct_search::Index>> {
+        self.index.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub(crate) fn lang(&self) -> String {
+        self.lang
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    pub(crate) fn set_lang(&self, lang: &str) {
+        *self.lang.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = lang.to_string();
     }
 }
 

@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
             CalorieTheme {
                 Surface(Modifier.fillMaxSize()) {
                     val vm: AppViewModel = viewModel()
+                    vm.setLanguage(resources.configuration.locales[0].language)
                     val snackbarHost = remember { SnackbarHostState() }
                     Box(Modifier.fillMaxSize()) {
                         AppContent(vm)
@@ -62,8 +63,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppContent(vm: AppViewModel) {
     when (val s = vm.state) {
-        AppState.Loading ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        is AppState.Loading ->
+            Column(
+                Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CircularProgressIndicator()
+                if (s.preparingFoods) Text(stringResource(R.string.preparing_foods))
+            }
         is AppState.Failed ->
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text(stringResource(R.string.error_title), style = MaterialTheme.typography.titleLarge)
@@ -90,6 +98,7 @@ private fun AppContent(vm: AppViewModel) {
                         onBack = { vm.back() },
                         onNewFood = { name -> vm.navigate(Screen.EditFood(null, name)) },
                         onEditFood = { id -> vm.navigate(Screen.EditFood(id)) },
+                        onCopyFood = { id -> vm.navigate(Screen.EditFood(null, copyFromId = id)) },
                     )
                 is Screen.EditFood ->
                     FoodEditorScreen(
@@ -97,7 +106,7 @@ private fun AppContent(vm: AppViewModel) {
                         screen = screen,
                         onBack = {
                             vm.back()
-                            vm.change({})
+                            vm.refresh()
                         },
                         onCreated = vm::foodCreated,
                     )

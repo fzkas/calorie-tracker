@@ -23,7 +23,10 @@ import java.time.LocalDate
 
 /** App-level state: what decides the whole screen. */
 sealed interface AppState {
-    data object Loading : AppState
+    /** [preparingFoods]: importing the bundled food database (first start or after an update). */
+    data class Loading(
+        val preparingFoods: Boolean = false,
+    ) : AppState
 
     data class Failed(
         val error: CoreException,
@@ -53,10 +56,14 @@ sealed interface Screen {
         val openFoodId: Long? = null,
     ) : Screen
 
-    /** Create ([foodId] null) or edit a food. [prefillName] seeds a new food's name. */
+    /**
+     * Create ([foodId] null) or edit a food. [prefillName] seeds a new food's name;
+     * [copyFromId] starts a new food from a copy of another (e.g. a USDA food).
+     */
     data class EditFood(
         val foodId: Long?,
         val prefillName: String = "",
+        val copyFromId: Long? = null,
     ) : Screen
 }
 
@@ -69,7 +76,7 @@ class SnackbarRequest(
 class AppViewModel(
     app: Application,
 ) : AndroidViewModel(app) {
-    var state by mutableStateOf<AppState>(AppState.Loading)
+    var state by mutableStateOf<AppState>(AppState.Loading())
         private set
 
     val stack = mutableStateListOf<Screen>(Screen.Dashboard)
@@ -87,8 +94,47 @@ class AppViewModel(
 
     fun today(): LocalDate = LocalDate.now()
 
+    /** UI language code ("en", "hu"); set by the activity, which sees the per-app locale. */
+    private var language = "en"
+
     init {
-        reload()
+        viewModelScope.launch {
+            prepareFoods()
+            reload()
+        }
+    }
+
+    /** Tells the core the UI language, so foods show (and get logged) with names in it. */
+    fun setLanguage(lang: String) {
+        if (lang == language) return
+        language = lang
+        viewModelScope.launch {
+            runCatching { call { it.setLanguage(lang) } }
+            revision++
+        }
+    }
+
+    /**
+     * Imports the bundled USDA foods if this app version carries a different file than the database has.
+     * A failure is not fatal: the app works with the user's own foods, and the next start tries again.
+     */
+    private suspend fun prepareFoods() {
+        val assets = getApplication<CalorieApp>().assets
+        try {
+            val bundled = withContext(Dispatchers.IO) { assets.open("usda/version.txt").bufferedReader().use { it.readText().trim() } }
+            call { it.setLanguage(language) }
+            if (call { it.usdaVersion() } != bundled) {
+                state = AppState.Loading(preparingFoods = true)
+                val json = withContext(Dispatchers.IO) { assets.open("usda/foods.json").bufferedReader().use { it.readText() } }
+                call { it.importUsda(json, bundled) }
+            }
+            // Build the search index now, so the first search is instant.
+            viewModelScope.launch { runCatching { call { it.warmUp() } } }
+        } catch (e: CoreException) {
+            snackbar = SnackbarRequest({ ctx -> e.describe(ctx) })
+        } catch (_: java.io.IOException) {
+            // No bundled file (shouldn't happen in a real build): carry on without it.
+        }
     }
 
     // ---------- core access ----------
@@ -113,6 +159,11 @@ class AppViewModel(
                 snackbar = SnackbarRequest({ ctx -> e.describe(ctx) })
             }
         }
+    }
+
+    /** Makes screens reload their data (after a change made with [call]). */
+    fun refresh() {
+        revision++
     }
 
     /** Called by the snackbar when the user taps Undo. */

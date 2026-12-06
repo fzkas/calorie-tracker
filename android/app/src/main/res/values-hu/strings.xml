@@ -150,7 +150,7 @@
     <string name="serving_chip">%1$s (%2$s g)</string>
     <string name="add_food">Étel hozzáadása</string>
     <string name="add_to_meal">Hozzáadás: %1$s</string>
-    <string name="search_my_foods">Keresés az ételeim között</string>
+    <string name="search_my_foods">Ételek keresése</string>
     <string name="new_food">Új étel</string>
     <string name="edit_food">Étel szerkesztése</string>
     <string name="quick_add">Gyors hozzáadás</string>
@@ -162,7 +162,7 @@
     <string name="favorite_mark">★ kedvenc</string>
     <string name="add_favorite">Kedvencekhez</string>
     <string name="remove_favorite">Eltávolítás a kedvencek közül</string>
-    <string name="no_foods_yet">Még nincs ételed. Hozd létre az elsőt, vagy használd a gyors hozzáadást egy becsült értékhez.</string>
+    <string name="no_foods_yet">Keress fent: az alkalmazás kb. 7400 ételt ismer. Létrehozhatsz sajátot is, vagy használd a gyors hozzáadást egy becsült értékhez.</string>
     <string name="no_match_create">Nincs találat. Létrehozod: „%1$s”?</string>
     <string name="create_named">„%1$s” létrehozása</string>
     <string name="kcal_per_100g">%1$s kcal / 100 g</string>
@@ -206,4 +206,12 @@
     <string name="issue_sugar_exceeds_carbs">A cukor több, mint az összes szénhidrát.</string>
     <string name="issue_satfat_exceeds_fat">A telített zsír több, mint az összes zsír.</string>
     <string name="issue_serving_size_missing">Add meg az adag tömegét grammban.</string>
+    <string name="preparing_foods">Az étel-adatbázis előkészítése…</string>
+    <string name="save">Mentés</string>
+    <string name="original_name">Eredeti: %1$s</string>
+    <string name="rename_food">Átnevezés</string>
+    <string name="rename_title">Saját név ehhez az ételhez</string>
+    <string name="rename_hint">Csak te látod, és a keresés ezen a néven is megtalálja. Eredeti név: %1$s</string>
+    <string name="use_original_name">Eredeti név</string>
+    <string name="copy_as_my_food">Másolás saját ételként</string>
 </resources>

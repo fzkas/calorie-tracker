@@ -151,7 +151,7 @@
     <string name="serving_chip">%1$s (%2$s g)</string>
     <string name="add_food">Add food</string>
     <string name="add_to_meal">Add to %1$s</string>
-    <string name="search_my_foods">Search my foods</string>
+    <string name="search_my_foods">Search foods</string>
     <string name="new_food">New food</string>
     <string name="edit_food">Edit food</string>
     <string name="quick_add">Quick add</string>
@@ -163,7 +163,7 @@
     <string name="favorite_mark">★ favorite</string>
     <string name="add_favorite">Add to favorites</string>
     <string name="remove_favorite">Remove from favorites</string>
-    <string name="no_foods_yet">No foods yet. Create your first one, or use quick add for a rough number.</string>
+    <string name="no_foods_yet">Search above: the app knows about 7,400 foods. You can also create your own, or use quick add for a rough number.</string>
     <string name="no_match_create">Nothing found. Create “%1$s”?</string>
     <string name="create_named">Create “%1$s”</string>
     <string name="kcal_per_100g">%1$s kcal / 100 g</string>
@@ -207,4 +207,12 @@
     <string name="issue_sugar_exceeds_carbs">Sugars are more than the total carbohydrate.</string>
     <string name="issue_satfat_exceeds_fat">Saturated fat is more than the total fat.</string>
     <string name="issue_serving_size_missing">Enter the serving size in grams.</string>
+    <string name="preparing_foods">Preparing the food database…</string>
+    <string name="save">Save</string>
+    <string name="original_name">Original: %1$s</string>
+    <string name="rename_food">Rename</string>
+    <string name="rename_title">Your name for this food</string>
+    <string name="rename_hint">Only you see it, and search finds the food by it. Original name: %1$s</string>
+    <string name="use_original_name">Use original</string>
+    <string name="copy_as_my_food">Copy as my food</string>
 </resources>

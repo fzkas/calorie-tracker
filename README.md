@@ -4,7 +4,7 @@ An open-source, local-first food tracker for Android. It is free with no ads, no
 and every number can be explained. The core (database, nutrition math, search) is written in Rust. The UI is
 Kotlin/Jetpack Compose.
 
-Status: **M3: onboarding with explained targets, your own foods, and logging with a daily dashboard.**
+Status: **M4: about 7,400 USDA foods with Hungarian names for common ones, and fast search.**
 
 ## Setup (once)
 
@@ -43,7 +43,10 @@ cargo fmt
 
 - Open Food Facts (from M5): © Open Food Facts contributors, under the
   [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
-- USDA FoodData Central (from M4): public domain (CC0).
+- USDA FoodData Central, SR Legacy (April 2018): public domain (CC0). Converted by `tools/usda-import`
+  into `android/app/src/main/assets/usda/`; rebuild with `scripts/usda-import.sh` (downloads 6 MB once).
+  Carbohydrate is converted to the EU convention (without fiber). Hungarian names for common foods are in
+  `data/usda-aliases-hu.tsv`.
 
 ## License
 

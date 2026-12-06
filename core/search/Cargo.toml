@@ -1,0 +1,12 @@
+[package]
+name = "ct-search"
+description = "Fast in-memory food search: word-prefix matching, accent folding, typo tolerance, ranking."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ct-domain.workspace = true
+
+[lints]
+workspace = true

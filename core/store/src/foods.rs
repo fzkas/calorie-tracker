@@ -30,7 +30,7 @@ pub(crate) fn validate_nutrients(n: &Nutrients) -> Result<()> {
     Ok(())
 }
 
-fn validate(f: &FoodData) -> Result<()> {
+pub(crate) fn validate_food(f: &FoodData) -> Result<()> {
     if f.name.trim().is_empty() {
         return Err(Error::Invalid("name"));
     }
@@ -74,7 +74,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Food> {
 impl Store {
     /// Saves a new food with its servings. Fails if another food has the same barcode.
     pub fn create_food(&self, f: &FoodData) -> Result<i64> {
-        validate(f)?;
+        validate_food(f)?;
         let tx = self.conn.unchecked_transaction()?;
         let n = &f.per_100g;
         tx.execute(
@@ -107,7 +107,7 @@ impl Store {
 
     /// Replaces a food's data and servings. Past log entries keep their snapshots.
     pub fn update_food(&self, id: i64, f: &FoodData) -> Result<()> {
-        validate(f)?;
+        validate_food(f)?;
         let tx = self.conn.unchecked_transaction()?;
         let n = &f.per_100g;
         let changed = tx.execute(
@@ -145,9 +145,10 @@ impl Store {
     }
 
     pub fn food(&self, id: i64) -> Result<Food> {
-        let mut food =
-            self.conn
-                .query_row(&format!("SELECT {COLS} FROM foods WHERE id = ?1"), [id], from_row)?;
+        let mut food = self
+            .conn
+            .prepare_cached(&format!("SELECT {COLS} FROM foods WHERE id = ?1"))?
+            .query_row([id], from_row)?;
         food.data.servings = self.servings(id)?;
         Ok(food)
     }
@@ -192,7 +193,7 @@ impl Store {
     fn servings(&self, food_id: i64) -> Result<Vec<Serving>> {
         let mut stmt = self
             .conn
-            .prepare("SELECT label, grams FROM servings WHERE food_id = ?1 ORDER BY position, id")?;
+            .prepare_cached("SELECT label, grams FROM servings WHERE food_id = ?1 ORDER BY position, id")?;
         let rows = stmt.query_map([food_id], |r| {
             Ok(Serving {
                 label: r.get(0)?,
@@ -212,36 +213,6 @@ pub struct RecentFood {
 }
 
 impl Store {
-    /// Foods whose name or brand contains every word of `query` (case- and accent-insensitive).
-    /// Favorites first, then by name. An empty query returns all foods.
-    ///
-    /// M3: a simple scan, fine for a few thousand personal foods. M4 replaces it with an index.
-    pub fn search_foods(&self, query: &str, limit: usize) -> Result<Vec<Food>> {
-        let q = ct_domain::text::fold(query);
-        let mut stmt = self.conn.prepare(&format!("SELECT {COLS} FROM foods"))?;
-        let rows = stmt.query_map([], from_row)?;
-        let mut hits: Vec<(String, Food)> = Vec::new();
-        for food in rows {
-            let food = food?;
-            let text = ct_domain::text::fold(&format!(
-                "{} {}",
-                food.data.name,
-                food.data.brand.as_deref().unwrap_or("")
-            ));
-            if ct_domain::text::matches_all_words(&text, &q) {
-                hits.push((ct_domain::text::fold(&food.data.name), food));
-            }
-        }
-        hits.sort_by(|(an, a), (bn, b)| b.favorite.cmp(&a.favorite).then_with(|| an.cmp(bn)));
-        hits.truncate(limit);
-        hits.into_iter()
-            .map(|(_, mut f)| {
-                f.data.servings = self.servings(f.id)?;
-                Ok(f)
-            })
-            .collect()
-    }
-
     pub fn favorite_foods(&self) -> Result<Vec<Food>> {
         let ids: Vec<i64> = {
             let mut stmt = self
@@ -278,7 +249,7 @@ impl Store {
     }
 }
 
-fn insert_servings(conn: &rusqlite::Connection, food_id: i64, servings: &[Serving]) -> Result<()> {
+pub(crate) fn insert_servings(conn: &rusqlite::Connection, food_id: i64, servings: &[Serving]) -> Result<()> {
     let mut stmt =
         conn.prepare("INSERT INTO servings (food_id, label, grams, position) VALUES (?1, ?2, ?3, ?4)")?;
     for (i, s) in servings.iter().enumerate() {
@@ -373,47 +344,6 @@ pub(crate) mod tests {
         let mut f = bread();
         f.servings[0].grams = 0.0;
         assert!(matches!(s.create_food(&f), Err(Error::Invalid("serving"))));
-    }
-
-    #[test]
-    fn search_is_accent_insensitive_and_favorites_first() {
-        let s = Store::open_in_memory().unwrap();
-        let rye = s.create_food(&bread()).unwrap();
-        let mut milk = bread();
-        milk.name = "Tej 2,8%".into();
-        milk.brand = Some("Mizo".into());
-        milk.barcode = None;
-        let milk = s.create_food(&milk).unwrap();
-        let mut toast = bread();
-        toast.name = "Toast kenyér".into();
-        toast.barcode = None;
-        let toast = s.create_food(&toast).unwrap();
-
-        let ids = |q: &str| {
-            s.search_foods(q, 10)
-                .unwrap()
-                .iter()
-                .map(|f| f.id)
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(ids("kenyer"), vec![rye, toast]);
-        assert_eq!(ids("KENYÉR toast"), vec![toast]);
-        assert_eq!(ids("mizo"), vec![milk]); // brand matches too
-        assert_eq!(ids("pizza"), Vec::<i64>::new());
-        s.set_favorite(toast, true).unwrap();
-        assert_eq!(ids("kenyer"), vec![toast, rye]);
-        assert_eq!(ids("").len(), 3);
-        assert_eq!(s.search_foods("", 2).unwrap().len(), 2);
-        assert_eq!(
-            s.favorite_foods()
-                .unwrap()
-                .iter()
-                .map(|f| f.id)
-                .collect::<Vec<_>>(),
-            vec![toast]
-        );
-        // Servings are loaded for results.
-        assert_eq!(s.search_foods("rozs", 1).unwrap()[0].data.servings.len(), 1);
     }
 
     #[test]

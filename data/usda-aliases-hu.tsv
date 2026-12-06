@@ -1,0 +1,247 @@
+# Hungarian names for USDA SR Legacy foods, used by tools/usda-import.
+# Format: fdc_id<TAB>name|other name<TAB># USDA description (for reading only).
+# The first name is shown in the Hungarian UI; all names are searchable.
+# Some are close matches rather than exact (e.g. edam for trappista); add or improve freely.
+171287	tojás|tyúktojás|nyers tojás	# Egg, whole, raw, fresh
+173424	főtt tojás|keménytojás	# Egg, whole, cooked, hard-boiled
+173423	tükörtojás|sült tojás	# Egg, whole, cooked, fried
+172187	rántotta	# Egg, whole, cooked, scrambled
+172183	tojásfehérje	# Egg, white, raw, fresh
+172184	tojássárgája	# Egg, yolk, raw, fresh
+171265	teljes tej|tej 3,5%|tej	# Milk, whole, 3.25% milkfat, with added vitamin D
+171267	félzsíros tej|tej 2,8%|tej 2%	# Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D
+170872	tej 1,5%|zsírszegény tej	# Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D
+171269	sovány tej|fölözött tej	# Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)
+171284	natúr joghurt|joghurt	# Yogurt, plain, whole milk
+170886	zsírszegény natúr joghurt	# Yogurt, plain, low fat
+171304	görög joghurt	# Yogurt, Greek, plain, whole milk
+170894	zsírmentes görög joghurt	# Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)
+171257	tejföl	# Cream, sour, cultured
+170859	tejszín|habtejszín	# Cream, fluid, heavy whipping
+170904	kefir	# Kefir, lowfat, plain, LIFEWAY
+172179	túró|cottage cheese	# Cheese, cottage, creamed, large or small curd
+173417	sovány túró|zsírszegény túró	# Cheese, cottage, lowfat, 1% milkfat
+173418	krémsajt|natúr krémsajt	# Cheese, cream
+170845	mozzarella	# Cheese, mozzarella, whole milk
+173419	edami sajt|trappista sajt|sajt	# Cheese, edam
+171241	gouda sajt	# Cheese, gouda
+171247	parmezán|reszelt parmezán	# Cheese, parmesan, grated
+173420	feta sajt	# Cheese, feta
+171251	ementáli sajt	# Cheese, swiss
+170851	ricotta	# Cheese, ricotta, whole milk
+172177	brie sajt	# Cheese, brie
+173410	vaj|sós vaj	# Butter, salted
+173430	vaj sótlan	# Butter, without salt
+172346	margarin	# Margarine, regular, 80% fat, composite, stick, with salt
+171413	olívaolaj|oliva olaj	# Oil, olive, salad or cooking
+171017	napraforgóolaj|étolaj	# Oil, sunflower, linoleic (less than 60%)
+172336	repceolaj	# Oil, canola
+171412	kókuszolaj	# Oil, coconut
+171401	zsír|disznózsír|sertészsír	# Lard
+174924	fehér kenyér|kenyér	# Bread, white, commercially prepared (includes soft bread crumbs)
+172684	rozskenyér|rozsos kenyér	# Bread, rye
+172688	teljes kiőrlésű kenyér|barna kenyér	# Bread, whole-wheat, commercially prepared
+168013	magvas kenyér|többmagvas kenyér	# Bread, multi-grain (includes whole-grain)
+172675	bagett|kovászos kenyér	# Bread, french or vienna (includes sourdough)
+172793	zsemle|zsömle|péksütemény	# Rolls, dinner, plain, commercially prepared (includes brown-and-serve)
+174899	bagel	# Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame)
+174987	croissant|vajas croissant	# Croissants, butter
+174928	zsemlemorzsa	# Bread, crumbs, dry, grated, plain
+174982	keksz sós|kréker	# Crackers, standard snack-type, regular
+168877	rizs nyers|fehér rizs nyers|rizs	# Rice, white, long-grain, regular, raw, enriched
+169753	főtt rizs|rizs főtt	# Rice, white, long-grain, regular, cooked, enriched, with salt
+169703	barna rizs	# Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)
+169704	barna rizs főtt	# Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)
+169736	tészta|száraz tészta|spagetti|makaróni	# Pasta, dry, enriched
+169737	főtt tészta|tészta főtt	# Pasta, cooked, enriched, without added salt
+169705	zabpehely|zab	# Oats (Includes foods for USDA's Food Distribution Program)
+173904	zabpehely	# Cereals, oats, regular and quick, not fortified, dry
+168894	búzaliszt|liszt|finomliszt	# Wheat flour, white, all-purpose, enriched, bleached
+168944	teljes kiőrlésű liszt	# Wheat flour, whole-grain, soft wheat
+168886	rozsliszt	# Rye flour, medium
+169697	kukoricadara|puliszka	# Cornmeal, whole-grain, yellow
+169699	kuszkusz	# Couscous, dry
+170284	gyöngyárpa|árpagyöngy	# Barley, pearled, raw
+170685	hajdina	# Buckwheat groats, roasted, dry
+169702	köles	# Millet, raw
+168874	quinoa	# Quinoa, uncooked
+169715	búzadara|gríz	# Semolina, enriched
+170026	burgonya|krumpli	# Potatoes, flesh and skin, raw
+170440	főtt krumpli|főtt burgonya	# Potatoes, boiled, cooked without skin, flesh, without salt
+170093	sült krumpli héjában|sült burgonya	# Potatoes, baked, flesh and skin, without salt
+168555	krumplipüré|burgonyapüré	# Potatoes, mashed, home-prepared, whole milk and butter added
+168482	édesburgonya|batáta	# Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)
+171477	sült csirkemell|csirkemell sült	# Chicken, broilers or fryers, breast, meat only, cooked, roasted
+172388	sült csirkecomb	# Chicken, broilers or fryers, thigh, meat only, cooked, roasted
+172373	csirke alsócomb	# Chicken, broilers or fryers, drumstick, meat and skin, raw
+172390	csirkeszárny	# Chicken, broilers or fryers, wing, meat and skin, raw
+171060	csirkemáj	# Chicken, liver, all classes, raw
+171098	pulykamell	# Turkey, whole, breast, meat only, raw
+171796	darált marhahús|marha darált hús	# Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)
+174030	sovány darált marhahús	# Beef, ground, 90% lean meat / 10% fat, raw
+171767	bélszín|marhabélszín	# Beef, loin, tenderloin steak, boneless, separable lean only, trimmed to 0" fat, all grades, raw
+168249	sertés szűzpecsenye|szűzpecsenye	# Pork, fresh, loin, tenderloin, separable lean only, raw
+167829	sertéskaraj|karaj	# Pork, fresh, loin, center loin (chops), bone-in, separable lean only, raw
+168260	sertéslapocka|lapocka	# Pork, fresh, shoulder, (Boston butt), blade (steaks), separable lean only, raw
+167902	darált sertéshús|sertés darált hús	# Pork, fresh, ground, raw
+168277	bacon|szalonna|császárszalonna	# Pork, cured, bacon, unprepared
+167872	sonka	# Pork, cured, ham, boneless, regular (approximately 11% fat), roasted
+173864	sonka szeletelt|főtt sonka	# Ham, sliced, regular (approximately 11% fat)
+172938	szalámi|téliszalámi	# Salami, dry or hard, pork
+173862	virsli	# Frankfurter, beef, unheated
+173856	párizsi	# Bologna, pork
+174370	darált bárányhús	# Lamb, ground, raw
+175167	lazac	# Fish, salmon, Atlantic, farmed, raw
+175168	sült lazac	# Fish, salmon, Atlantic, farmed, cooked, dry heat
+173709	tonhal konzerv|tonhal	# Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)
+171955	tőkehal	# Fish, cod, Atlantic, raw
+171952	ponty	# Fish, carp, raw
+173717	pisztráng	# Fish, trout, rainbow, farmed, raw
+175176	tilápia	# Fish, tilapia, raw
+175119	makréla	# Fish, mackerel, Atlantic, raw
+175139	szardínia	# Fish, sardine, Atlantic, canned in oil, drained solids with bone
+173725	alaszkai tőkehal	# Fish, pollock, Alaska, raw
+175179	garnélarák|garnéla	# Crustaceans, shrimp, raw
+171688	alma	# Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)
+173944	banán	# Bananas, raw
+169097	narancs	# Oranges, raw, all commercial varieties
+169105	mandarin	# Tangerines, (mandarin oranges), raw
+167746	citrom	# Lemons, raw, without peel
+174673	grapefruit	# Grapefruit, raw, pink and red, all areas
+169118	körte	# Pears, raw
+169928	őszibarack|barack	# Peaches, yellow, raw
+171697	sárgabarack|kajszibarack	# Apricots, raw
+169949	szilva	# Plums, raw
+171719	cseresznye	# Cherries, sweet, raw
+173954	meggy	# Cherries, sour, red, raw
+174683	szőlő	# Grapes, red or green (European type, such as Thompson seedless), raw
+167762	eper|szamóca	# Strawberries, raw
+167755	málna	# Raspberries, raw
+171711	áfonya|kék áfonya	# Blueberries, raw
+173946	szeder	# Blackberries, raw
+173964	ribizli	# Currants, red and white, raw
+167765	görögdinnye|dinnye	# Watermelon, raw
+169092	sárgadinnye	# Melons, cantaloupe, raw
+169124	ananász	# Pineapple, raw, all varieties
+168153	kivi	# Kiwifruit, green, raw
+169910	mangó	# Mangos, raw
+171705	avokádó	# Avocados, raw, all commercial varieties
+173021	füge	# Figs, raw
+174665	szárított füge|aszalt füge	# Figs, dried, uncooked
+168191	datolya	# Dates, medjool
+168162	aszalt szilva	# Plums, dried (prunes), uncooked
+173941	aszalt sárgabarack	# Apricots, dried, sulfured, uncooked
+169134	gránátalma	# Pomegranates, raw
+171695	almapüré|almaszósz	# Applesauce, canned, unsweetened, without added ascorbic acid (Includes foods for USDA's Food Distribution Program)
+170457	paradicsom	# Tomatoes, red, ripe, raw, year round average
+168409	uborka|kígyóuborka	# Cucumber, with peel, raw
+170108	kaliforniai paprika piros|piros paprika	# Peppers, sweet, red, raw
+170427	zöldpaprika	# Peppers, sweet, green, raw
+169383	sárga paprika|tv paprika|paprika	# Peppers, sweet, yellow, raw
+170106	csilipaprika|erős paprika	# Peppers, hot chili, red, raw
+170000	vöröshagyma|hagyma	# Onions, raw
+170005	újhagyma|zöldhagyma	# Onions, spring or scallions (includes tops and bulb), raw
+169230	fokhagyma	# Garlic, raw
+170393	sárgarépa|répa	# Carrots, raw
+170417	paszternák|fehérrépa|petrezselyemgyökér	# Parsnips, raw
+170400	zellergumó|zeller	# Celeriac, raw
+169988	szárzeller	# Celery, raw
+169975	káposzta|fejes káposzta	# Cabbage, raw
+169977	lila káposzta|vöröskáposzta	# Cabbage, red, raw
+169279	savanyú káposzta	# Sauerkraut, canned, solids and liquids
+169986	karfiol	# Cauliflower, raw
+170379	brokkoli	# Broccoli, raw
+170383	kelbimbó	# Brussels sprouts, raw
+168424	karalábé	# Kohlrabi, raw
+168462	spenót	# Spinach, raw
+169248	jégsaláta|saláta	# Lettuce, iceberg (includes crisphead types), raw
+169249	fejes saláta|zöldsaláta	# Lettuce, green leaf, raw
+169387	rukkola	# Arugula, raw
+169291	cukkini	# Squash, summer, zucchini, includes skin, raw
+169228	padlizsán	# Eggplant, raw
+168448	sütőtök|tök	# Pumpkin, raw
+169251	gomba|csiperkegomba	# Mushrooms, white, raw
+170419	zöldborsó|borsó	# Peas, green, raw
+170016	fagyasztott zöldborsó	# Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program)
+169961	zöldbab	# Beans, snap, green, raw
+169998	csemegekukorica|kukorica	# Corn, sweet, yellow, raw
+169214	kukoricakonzerv	# Corn, sweet, yellow, canned, whole kernel, drained solids
+169145	cékla	# Beets, raw
+169276	retek	# Radishes, raw
+168389	spárga	# Asparagus, raw
+169246	póréhagyma|póré	# Leeks, (bulb and lower leaf-portion), raw
+169094	olívabogyó|olajbogyó	# Olives, ripe, canned (small-extra large)
+168558	csemegeuborka|savanyú uborka	# Pickles, cucumber, dill or kosher dill
+173744	vörösbab|vesebab	# Beans, kidney, red, mature seeds, raw
+174285	vörösbab konzerv	# Beans, kidney, red, mature seeds, canned, drained solids
+175202	fehérbab|bab	# Beans, white, mature seeds, raw
+172420	lencse	# Lentils, raw
+172421	főtt lencse	# Lentils, mature seeds, cooked, boiled, without salt
+173756	csicseriborsó	# Chickpeas (garbanzo beans, bengal gram), mature seeds, raw
+173801	csicseriborsó konzerv	# Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained, rinsed in tap water
+174270	szójabab	# Soybeans, mature seeds, raw
+172475	tofu	# Tofu, raw, firm, prepared with calcium sulfate
+174289	humusz	# Hummus, commercial
+170567	mandula	# Nuts, almonds
+170187	dió	# Nuts, walnuts, english
+170581	mogyoró|törökmogyoró	# Nuts, hazelnuts or filberts
+172430	földimogyoró	# Peanuts, all types, raw
+174262	sós mogyoró|pörkölt földimogyoró	# Peanuts, all types, dry-roasted, with salt
+172470	mogyoróvaj	# Peanut butter, smooth style, without salt
+170162	kesudió	# Nuts, cashew nuts, raw
+170184	pisztácia	# Nuts, pistachio nuts, raw
+170170	kókuszreszelék	# Nuts, coconut meat, dried (desiccated), not sweetened
+170562	napraforgómag	# Seeds, sunflower seed kernels, dried
+170556	tökmag	# Seeds, pumpkin and squash seed kernels, dried
+169414	lenmag	# Seeds, flaxseed
+170554	chia mag	# Seeds, chia seeds, dried
+170150	szezámmag	# Seeds, sesame seeds, whole, dried
+169655	cukor|kristálycukor	# Sugars, granulated
+169656	porcukor	# Sugars, powdered
+168833	barna cukor	# Sugars, brown
+169640	méz	# Honey
+169641	lekvár|dzsem	# Jams and preserves
+169661	juharszirup	# Syrups, maple
+169593	kakaópor	# Cocoa, dry powder, unsweetened
+170273	étcsokoládé|keserű csokoládé	# Chocolate, dark, 70-85% cacao solids
+167587	tejcsokoládé|csokoládé	# Candies, milk chocolate
+167575	vaníliafagylalt|fagylalt|jégkrém	# Ice creams, vanilla
+174950	vajas keksz|keksz	# Cookies, butter, commercially prepared, enriched
+172704	piskóta|kuglóf	# Cake, pound, commercially prepared, butter (includes fresh and frozen)
+174992	fánk	# Doughnuts, cake-type, plain, sugared or glazed
+169677	chips|burgonyachips	# Snacks, potato chips, plain, salted
+167555	perec|sós perec	# Snacks, pretzels, hard, plain, salted
+171890	kávé|fekete kávé	# Beverages, coffee, brewed, prepared with tap water
+173227	tea|fekete tea	# Beverages, tea, black, brewed, prepared with tap water
+174852	kóla	# Beverages, carbonated, cola, regular
+169098	narancslé|frissen facsart narancslé	# Orange juice, raw (Includes foods for USDA's Food Distribution Program)
+173933	almalé	# Apple juice, canned or bottled, unsweetened, without added ascorbic acid
+168746	sör	# Alcoholic beverage, beer, regular, all
+173190	vörösbor|bor	# Alcoholic beverage, wine, table, red
+174837	fehérbor	# Alcoholic beverage, wine, table, white
+174815	pálinka|vodka|rövidital	# Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof
+174832	mandulaital|mandulatej	# Beverages, almond milk, unsweetened, shelf stable
+172446	szójaital|szójatej	# Soymilk, original and vanilla, unfortified
+173177	fehérjepor|tejsavófehérje	# Beverages, Whey protein powder isolate
+171329	fűszerpaprika|pirospaprika őrölt	# Spices, paprika
+170931	bors|fekete bors	# Spices, pepper, black
+173468	só	# Salt, table
+172234	mustár	# Mustard, prepared, yellow
+168556	ketchup	# Catsup
+173469	almaecet|ecet	# Vinegar, cider
+171192	paradicsomszósz|spagettiszósz	# Sauce, pasta, spaghetti/marinara, ready-to-serve
+174536	húsleves|csirkehúsleves alaplé	# Soup, chicken broth, ready-to-serve
+170317	pizza|sajtos pizza	# Pizza, cheese topping, regular crust, frozen, cooked
+169599	zselatin	# Gelatins, dry powder, unsweetened
+173414	cheddar sajt	# Cheese, cheddar
+171009	majonéz	# Salad dressing, mayonnaise, regular
+168442	hasábburgonya|sültkrumpli fagyasztott	# Potatoes, french fried, all types, salt added in processing, frozen, unprepared
+171077	csirkemell|csirkemellfilé	# Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw
+173627	csirkecomb filé|csirke felsőcomb	# Chicken, broilers or fryers, dark meat, thigh, meat only, raw
+174049	marhahús|marhacomb	# Beef, round, eye of round, roast, separable lean only, trimmed to 1/8" fat, all grades, raw
+174584	kolbász|füstölt kolbász	# Sausage, smoked link sausage, pork
+168165	mazsola	# Raisins, dark, seedless
+172429	főtt sárgaborsó	# Peas, split, mature seeds, cooked, boiled, without salt
+167959	pattogatott kukorica|popcorn	# Snacks, popcorn, air-popped
+175043	élesztő szárított	# Leavening agents, yeast, baker's, active dry
+175042	élesztő|friss élesztő	# Leavening agents, yeast, baker's, compressed
