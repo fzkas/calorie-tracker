@@ -1,0 +1,10 @@
+/target
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/.kotlin
+# Built by scripts/build-android.sh from the Rust core:
+android/app/src/main/jniLibs
+*.apk
+.idea

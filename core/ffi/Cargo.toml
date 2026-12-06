@@ -1,0 +1,21 @@
+[package]
+name = "ct-ffi"
+description = "The only API the Android app sees: a UniFFI facade over the core crates."
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "ct_ffi"
+# cdylib = the .so loaded by Android; lib = so the bindgen binary and tests can use it.
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+# Generates the Kotlin bindings from the compiled library (run by scripts/build-android.sh).
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+uniffi = { workspace = true, features = ["cli"] }
+
+[lints]
+workspace = true
