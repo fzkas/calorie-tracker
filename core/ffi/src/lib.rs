@@ -6,6 +6,7 @@ mod off;
 mod recipes;
 mod targets;
 mod usda;
+mod weights;
 
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -22,6 +23,7 @@ pub use targets::{
     Activity, GoalDirection, PlanSettings, Profile, Sex, TargetPlan, default_plan_settings, macro_kcal,
     plan_targets,
 };
+pub use weights::*;
 
 uniffi::setup_scaffolding!();
 
@@ -122,6 +124,9 @@ pub struct NewTargets {
 pub struct TargetBasis {
     pub profile: Profile,
     pub settings: PlanSettings,
+    /// Set when the target came from an accepted adaptive TDEE suggestion.
+    #[serde(default)]
+    pub adaptive: Option<AdaptiveBasis>,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -196,7 +201,11 @@ impl Core {
         let day = parse_day(&today)?;
         // Validates the profile and settings the same way the plan does.
         plan_targets(profile.clone(), settings.clone())?;
-        let basis = TargetBasis { profile, settings };
+        let basis = TargetBasis {
+            profile,
+            settings,
+            adaptive: None,
+        };
         let goals = Goals {
             effective_from: day,
             kcal: targets.kcal,

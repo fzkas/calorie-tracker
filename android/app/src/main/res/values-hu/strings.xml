@@ -296,4 +296,51 @@
         <item quantity="other">%d hozzávaló</item>
     </plurals>
     <string name="error_in_use">Ezt az ételt egy recept használja. Előbb vedd ki a receptből.</string>
+    <!-- M7: weight and adaptive TDEE -->
+    <string name="weight_menu">Testsúly és energiafelhasználás</string>
+    <string name="weight_title">Testsúly</string>
+    <string name="todays_weight">Mai testsúly (kg)</string>
+    <string name="weight_invalid">20 és 400 kg közötti súlyt adj meg.</string>
+    <string name="weight_saved">%1$s kg mentve</string>
+    <string name="kg_value">%1$s kg</string>
+    <string name="trend_weight">Trend: %1$s kg</string>
+    <string name="change_in_days">%1$s %2$d nap alatt</string>
+    <string name="last_weigh_in">Utolsó mérés: %1$s kg, %2$s</string>
+    <string name="range_days">%1$d nap</string>
+    <string name="weight_chart_empty">A grafikon két mérés után jelenik meg.</string>
+    <string name="chart_legend">Pontok: a méréseid. Vonal: a simított trend, ami kiegyenlíti a napi vízingadozást.</string>
+    <string name="chart_description">Testsúly grafikon. Trend: %1$s napon %2$s kg, %3$s napon %4$s kg.</string>
+    <string name="weigh_ins">Mérések</string>
+    <string name="delete_weigh_in">A(z) %1$s mérés törlése</string>
+    <string name="weigh_in_deleted">Mérés törölve</string>
+    <string name="adaptive_title">A mért energiafelhasználásod</string>
+    <string name="adaptive_not_enough">Még nincs elég adat. Az elmúlt %1$d napból kell:</string>
+    <string name="adaptive_progress_days">• Naplózott nap: %1$d / %2$d</string>
+    <string name="adaptive_progress_weighins">• Mérés: %1$d / %2$d</string>
+    <string name="adaptive_progress_span">• Napok az első és az utolsó mérés között: %1$d / %2$d</string>
+    <string name="adaptive_tdee">Kb. %1$s kcal naponta (± %2$s)</string>
+    <string name="confidence_is">Megbízhatóság: %1$s</string>
+    <string name="confidence_low">alacsony</string>
+    <string name="confidence_medium">közepes</string>
+    <string name="confidence_high">magas</string>
+    <string name="adaptive_from">%1$d naplózott nap alapján: átlagosan napi %2$s kcal, a súlyod heti %3$s.</string>
+    <string name="adaptive_low_confidence">A méréseid sokat ingadoznak, ezért ez csak durva becslés. Több mérés pontosítja.</string>
+    <string name="formula_tdee_compare">Összehasonlításképp a képlet %1$s kcal-t becsült.</string>
+    <string name="suggestion_matches">A jelenlegi célod már megfelel ennek (javasolt: %1$s kcal).</string>
+    <string name="suggested_target">Javasolt cél: %1$s kcal</string>
+    <string name="current_target">Jelenlegi cél: %1$s kcal</string>
+    <string name="use_this_target">Legyen ez a cél</string>
+    <string name="suggestion_never_automatic">Semmi sem változik, amíg nem koppintasz a gombra. A korábbi napok megtartják a céljukat.</string>
+    <string name="apply_suggestion_title">Átállsz az új célra?</string>
+    <string name="apply_suggestion_text">Mától: %1$s kcal, fehérje %2$d g, szénhidrát %3$d g, zsír %4$d g. Bármikor újra módosíthatod.</string>
+    <string name="targets_updated">Célok frissítve</string>
+    <string name="adaptive_explain_title">Hogyan mérjük az energiafelhasználásodat</string>
+    <string name="adaptive_explain_idea">Ha többet eszel, mint amennyit felhasználsz, a többlet elraktározódik és nő a súlyod; ha kevesebbet, csökken. Tehát: felhasználás = amit megettél − ami elraktározódott.</string>
+    <string name="adaptive_explain_numbers">%1$s és %2$s között átlagosan napi %3$s kcal-t ettél (%4$d naplózott nap). A %6$d mérésedre illesztett egyenes heti %5$s változást mutat. Kilogrammonként %7$s kcal-lal ez napi %8$s kcal. %3$s − (%8$s) ≈ napi %9$s kcal.</string>
+    <string name="adaptive_explain_confidence">A ± %1$s kcal abból jön, mennyire szóródnak a méréseid az egyenes körül: minél jobban ugrálnak, annál bizonytalanabb az eredmény.</string>
+    <string name="adaptive_explain_target">Javasolt cél = felhasználás %1$s kcal + a célod napi változása %2$s kcal ≈ %3$s kcal. A makrókat a trendsúlyoddal számoljuk újra.</string>
+    <string name="adaptive_explain_rules">Az elmúlt 4 hétből legalább %1$d naplózott nap és 2 hétre elosztva %2$d mérés kell. A mai napot csak a vége után számoljuk. A nem teljesen naplózottnak jelölt nap kimarad.</string>
+    <string name="mark_not_fully_logged">Nap jelölése: nem teljesen naplózott</string>
+    <string name="mark_fully_logged">Nap jelölése: teljesen naplózott</string>
+    <string name="day_not_fully_logged_note">Nem teljesen naplózott: ez a nap kimarad a mért energiafelhasználásból.</string>
 </resources>

@@ -13,7 +13,7 @@ exact manual checks for the phone.
   recipe math, and the data model (`model.rs`). Results carry their inputs so the UI can explain them.
 - **`core/store` (`ct-store`)**: rusqlite (bundled SQLite). One `Store` with repository methods split by
   table (`foods.rs`, `log.rs`, `meals.rs`, `goals.rs`, `weights.rs`, `settings.rs`).
-  Migrations: `core/store/migrations/000N_*.sql`, listed in `migrations.rs`, tracked by `user_version`.
+  Migrations (0001 initial, 0002 food aliases, 0003 incomplete days): `core/store/migrations/000N_*.sql`, listed in `migrations.rs`, tracked by `user_version`.
   **Never edit a shipped migration; add a new one.** A DB newer than the app is refused (`SchemaTooNew`).
 - **`core/ffi` (`ct-ffi`)** is the only API the app sees: a thin UniFFI facade (proc-macros, no UDL).
   `Core` object (holds `Mutex<Store>`), `CoreError` → Kotlin `CoreException`. Don't name an error field
@@ -53,6 +53,9 @@ exact manual checks for the phone.
 - **Recipes** (`core/store/src/recipes.rs`, `core/ffi/src/recipes.rs`, `ui/RecipeEditor.kt`): ingredients are
   foods + raw grams; nutrition is computed on read (never stored), so editing an ingredient food updates the
   recipe. Add food lists recipes and logs them via `log_recipe` (a snapshot like any entry).
+- **Weight and adaptive TDEE** (`core/ffi/src/weights.rs`, `ui/WeightScreen.kt`, opened from the dashboard ⋮
+  menu): weigh-ins, EMA trend over all history, a Canvas chart (no chart library), `adaptive_status` (estimate +
+  progress + suggestion) and `apply_adaptive_target`. Days marked "not fully logged" live in `incomplete_days`.
 - Planned crates: `backup`.
 
 ## Data rules
@@ -141,3 +144,11 @@ UniFFI 0.33, JNA 5.19.1, CameraX 1.7.0, zxing-cpp android 3.2.1.
   Recipe nutrition is computed when read, not stored; log entries keep their snapshot. A food used as an
   ingredient can't be deleted (`CoreError::InUse`, shown as a plain message). No schema change: the recipe
   tables were already in migration 0001.
+- 2026-12-06 (M7): A day counts for the adaptive TDEE if it has at least one entry and isn't marked "not fully
+  logged" (dashboard ⋮ menu; table `incomplete_days`, migration 0003). Marking every complete day would cost a tap
+  a day, so complete is the default. The window is the 28 days before today (today isn't over). Suggestion =
+  measured TDEE + the profile goal's daily adjustment (same 1 %/week loss cap and floor note), rounded to 10;
+  macros at the trend weight. Offered only when ≥ 50 kcal from the current target; applied only on the user's
+  confirmation, from today on, as method `adaptive` with the estimate stored in `TargetBasis.adaptive` (so the
+  dashboard can explain it later); the profile weight becomes the trend weight. Chart drawn with Compose
+  Canvas: no chart dependency.

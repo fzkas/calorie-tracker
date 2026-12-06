@@ -4,8 +4,8 @@ An open-source, local-first food tracker for Android. It is free with no ads, no
 and every number can be explained. The core (database, nutrition math, search) is written in Rust. The UI is
 Kotlin/Jetpack Compose.
 
-Status: **M6: recipes (ingredients + cooked weight, logged by grams or portions), on top of barcode scanning,
-Open Food Facts, USDA foods and fast search.**
+Status: **M7: weight log with a smoothed trend and the adaptive TDEE (measured energy use and a suggested
+target you confirm), on top of recipes, barcode scanning, Open Food Facts, USDA foods and fast search.**
 
 ## Setup (once)
 

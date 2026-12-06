@@ -79,6 +79,9 @@ sealed interface Screen {
         val draft: OffFoodView? = null,
     ) : Screen
 
+    /** Weight log, trend and the adaptive TDEE. */
+    data object Weight : Screen
+
     /** The barcode scanner, for adding to [mealId] on [day]. */
     data class Scan(
         val day: LocalDate,

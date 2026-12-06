@@ -109,6 +109,7 @@ fun DashboardScreen(
     vm: AppViewModel,
     onAddFood: (LocalDate, Long) -> Unit,
     onChangeTargets: () -> Unit,
+    onWeight: () -> Unit,
 ) {
     val today = remember { vm.today() }
     val pager = rememberPagerState(initialPage = TODAY_PAGE + vm.dashboardOffset) { PAGE_COUNT }
@@ -118,6 +119,10 @@ fun DashboardScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var copyRequest by remember { mutableStateOf<CopyRequest?>(null) }
     var openEntry by remember { mutableStateOf<Pair<LogEntryView, List<MealView>>?>(null) }
+    var shownComplete by remember { mutableStateOf(true) }
+    LaunchedEffect(shownDay, vm.revision) {
+        shownComplete = runCatching { vm.call { it.dayComplete(shownDay.toString()) } }.getOrDefault(true)
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -154,6 +159,28 @@ fun DashboardScreen(
                         onClick = {
                             menuOpen = false
                             copyRequest = CopyRequest.Day(shownDay)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (shownComplete) R.string.mark_not_fully_logged else R.string.mark_fully_logged,
+                                ),
+                            )
+                        },
+                        onClick = {
+                            menuOpen = false
+                            val day = shownDay.toString()
+                            val complete = !shownComplete
+                            vm.change({ it.setDayComplete(day, complete) })
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.weight_menu)) },
+                        onClick = {
+                            menuOpen = false
+                            onWeight()
                         },
                     )
                     DropdownMenuItem(
@@ -219,9 +246,11 @@ private fun DayPage(
     onCopyMealTo: (MealView) -> Unit,
 ) {
     var log by remember { mutableStateOf<DayLog?>(null) }
+    var complete by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<CoreException?>(null) }
     LaunchedEffect(day, vm.revision) {
         try {
+            complete = vm.call { it.dayComplete(day.toString()) }
             log = vm.call { it.dayLog(day.toString()) }
             error = null
         } catch (e: CoreException) {
@@ -241,6 +270,7 @@ private fun DayPage(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { SummaryCard(current.totals, current.targets) }
+        if (!complete) item { InfoNote(stringResource(R.string.day_not_fully_logged_note)) }
         items(current.meals, key = { it.meal.id }) { meal ->
             MealCard(
                 meal = meal,
@@ -317,7 +347,10 @@ private fun SummaryCard(
     }
 
     val topic = explain
-    if (topic != null && plan != null && basis != null) {
+    val adaptiveBasis = basis?.adaptive
+    if (topic == ExplainTopic.KCAL && targets?.method == TargetMethod.ADAPTIVE && adaptiveBasis != null) {
+        AdaptiveExplainDialog(null, adaptiveBasis, onDismiss = { explain = null })
+    } else if (topic != null && plan != null && basis != null) {
         ExplainDialog(topic, plan, basis.profile, basis.settings, targets.method == TargetMethod.MANUAL) {
             explain = null
         }

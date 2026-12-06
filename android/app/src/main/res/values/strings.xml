@@ -297,4 +297,51 @@
         <item quantity="other">%d ingredients</item>
     </plurals>
     <string name="error_in_use">This food is used in a recipe. Remove it from the recipe first.</string>
+    <!-- M7: weight and adaptive TDEE -->
+    <string name="weight_menu">Weight and energy use</string>
+    <string name="weight_title">Weight</string>
+    <string name="todays_weight">Today’s weight (kg)</string>
+    <string name="weight_invalid">Enter a weight between 20 and 400 kg.</string>
+    <string name="weight_saved">Saved %1$s kg</string>
+    <string name="kg_value">%1$s kg</string>
+    <string name="trend_weight">Trend: %1$s kg</string>
+    <string name="change_in_days">%1$s in %2$d days</string>
+    <string name="last_weigh_in">Last weigh-in: %1$s kg on %2$s</string>
+    <string name="range_days">%1$d days</string>
+    <string name="weight_chart_empty">The chart appears after two weigh-ins.</string>
+    <string name="chart_legend">Dots: your weigh-ins. Line: the smoothed trend, which evens out day-to-day water changes.</string>
+    <string name="chart_description">Weight chart. Trend %2$s kg on %1$s, %4$s kg on %3$s.</string>
+    <string name="weigh_ins">Weigh-ins</string>
+    <string name="delete_weigh_in">Delete the weigh-in of %1$s</string>
+    <string name="weigh_in_deleted">Weigh-in deleted</string>
+    <string name="adaptive_title">Your measured energy use</string>
+    <string name="adaptive_not_enough">Not enough data yet. Over the last %1$d days the app needs:</string>
+    <string name="adaptive_progress_days">• Logged days: %1$d of %2$d</string>
+    <string name="adaptive_progress_weighins">• Weigh-ins: %1$d of %2$d</string>
+    <string name="adaptive_progress_span">• Days between the first and last weigh-in: %1$d of %2$d</string>
+    <string name="adaptive_tdee">About %1$s kcal a day (± %2$s)</string>
+    <string name="confidence_is">Confidence: %1$s</string>
+    <string name="confidence_low">low</string>
+    <string name="confidence_medium">medium</string>
+    <string name="confidence_high">high</string>
+    <string name="adaptive_from">From %1$d logged days: on average %2$s kcal eaten a day, weight %3$s a week.</string>
+    <string name="adaptive_low_confidence">Your weigh-ins vary a lot, so this is a rough estimate. More weigh-ins will make it more precise.</string>
+    <string name="formula_tdee_compare">For comparison, the formula estimated %1$s kcal.</string>
+    <string name="suggestion_matches">Your current target already fits this (suggested: %1$s kcal).</string>
+    <string name="suggested_target">Suggested target: %1$s kcal</string>
+    <string name="current_target">Current target: %1$s kcal</string>
+    <string name="use_this_target">Use this target</string>
+    <string name="suggestion_never_automatic">Nothing changes unless you tap the button. Earlier days keep their targets.</string>
+    <string name="apply_suggestion_title">Use the new target?</string>
+    <string name="apply_suggestion_text">From today: %1$s kcal, protein %2$d g, carbs %3$d g, fat %4$d g. You can change it again any time.</string>
+    <string name="targets_updated">Targets updated</string>
+    <string name="adaptive_explain_title">How your energy use is measured</string>
+    <string name="adaptive_explain_idea">If you eat more than you use, the extra is stored and your weight goes up; if you eat less, it goes down. So: energy use = what you ate − what was stored.</string>
+    <string name="adaptive_explain_numbers">From %1$s to %2$s you ate %3$s kcal a day on average (%4$d logged days). A straight line through your %6$d weigh-ins changes by %5$s a week. At %7$s kcal per kg that is %8$s kcal a day. %3$s − (%8$s) ≈ %9$s kcal a day.</string>
+    <string name="adaptive_explain_confidence">The ± %1$s kcal comes from how far your weigh-ins scatter around that line: the more they jump around, the less certain the result.</string>
+    <string name="adaptive_explain_target">Suggested target = energy use %1$s kcal + your goal’s daily change %2$s kcal ≈ %3$s kcal. The macros are recalculated with your trend weight.</string>
+    <string name="adaptive_explain_rules">Needs at least %1$d logged days and %2$d weigh-ins over 2 weeks in the last 4 weeks. Today isn’t counted until it’s over. A day you mark as not fully logged is left out.</string>
+    <string name="mark_not_fully_logged">Mark day as not fully logged</string>
+    <string name="mark_fully_logged">Mark day as fully logged</string>
+    <string name="day_not_fully_logged_note">Not fully logged: this day is left out of your measured energy use.</string>
 </resources>
