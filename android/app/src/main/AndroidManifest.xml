@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Internet: only Open Food Facts lookups, and only when you scan a barcode or tap "search Open Food
-         Facts". No analytics, no other servers. -->
+    <!-- Internet: Open Food Facts lookups (only when you scan a barcode or tap "search Open Food Facts")
+         and the update check on GitHub (can be turned off in Settings). No analytics, no other servers. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Camera: only on the barcode scanner screen, asked for when you open it. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- In-app updates: hand a downloaded APK to Android's installer (you confirm every install). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- allowBackup=false: no silent copy of food/weight data to Google Drive.
-         Backups are the app's own JSON export (M8). -->
+         Backups are the app's own JSON export (Settings → Data). -->
     <application
         android:name=".CalorieApp"
         android:allowBackup="false"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.CalorieTracker">
         <activity
@@ -24,5 +27,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
     </application>
 </manifest>

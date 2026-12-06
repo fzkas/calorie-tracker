@@ -281,7 +281,7 @@ fn food_data(input: FoodInput) -> Result<FoodData, CoreError> {
     })
 }
 
-fn meal_view(m: &Meal) -> MealView {
+pub(crate) fn meal_view(m: &Meal) -> MealView {
     MealView {
         id: m.id,
         kind: m.kind.map(|k| match k {

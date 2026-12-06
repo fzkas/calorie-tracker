@@ -9,6 +9,9 @@ license.workspace = true
 ct-domain.workspace = true
 # SQLite with the library compiled in ("bundled"), so desktop tests and Android use the same version.
 rusqlite.workspace = true
+# Backups are JSON (already used by the app for settings).
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

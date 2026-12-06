@@ -1,7 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Version and update source: see android/version.properties (written by scripts/release.sh).
+val versionProps =
+    Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 
 android {
     namespace = "app.calorietracker"
@@ -12,13 +18,27 @@ android {
         applicationId = "app.calorietracker"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionProps.getProperty("versionCode").toInt()
+        versionName = versionProps.getProperty("versionName")
+        buildConfigField("String", "UPDATE_REPO", "\"${versionProps.getProperty("updateRepo", "").trim()}\"")
         // Phones (arm64) and the emulator (x86_64). Must match scripts/build-android.sh.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true // VERSION_NAME and UPDATE_REPO for the update check
+    }
+
+    buildTypes {
+        release {
+            // Signed with the debug key on purpose (see CLAUDE.md): every APK, debug or release, has the
+            // same signature, so updates install over the old app and keep its data. Fine for a personal
+            // app that isn't on the Play Store.
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

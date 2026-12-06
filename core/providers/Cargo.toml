@@ -9,6 +9,8 @@ license.workspace = true
 ct-domain.workspace = true
 # OFF responses are JSON with loosely typed fields (numbers sometimes as strings, brands as text or list).
 serde_json.workspace = true
+# Derive for the small, fixed GitHub release JSON.
+serde.workspace = true
 
 [lints]
 workspace = true

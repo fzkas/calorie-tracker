@@ -56,7 +56,18 @@ exact manual checks for the phone.
 - **Weight and adaptive TDEE** (`core/ffi/src/weights.rs`, `ui/WeightScreen.kt`, opened from the dashboard ⋮
   menu): weigh-ins, EMA trend over all history, a Canvas chart (no chart library), `adaptive_status` (estimate +
   progress + suggestion) and `apply_adaptive_target`. Days marked "not fully logged" live in `incomplete_days`.
-- Planned crates: `backup`.
+- **Settings and data** (`core/ffi/src/app_settings.rs`, `ui/SettingsScreen.kt`, ⋮ → Settings): display mode
+  (`full` / `macros_only` / `just_log`, read by the dashboard via `vm.displayMode`), meals (add, rename, reorder,
+  hide/show; the last visible meal can't be hidden), plan numbers (`set_plan_settings`), language (Android 13+
+  system per-app language page, `res/xml/locales_config.xml`), data, updates, about.
+- **Backup** (`core/store/src/backup.rs`): a generic dump of every table (`columns` + `rows`, JSON), so new tables
+  are included automatically. Restore is all-or-nothing; an older backup is rebuilt in memory at its own schema
+  version and migrated forward; a newer one is refused. CSV export (log, weights) is written by Rust; Kotlin zips
+  the two files (`java.util.zip`). Files go through the Storage Access Framework (no storage permission).
+- **Updates** (`Updater.kt`, `ct_providers::github`): `android/version.properties` holds versionCode,
+  versionName and `updateRepo` (empty = no update check at all). The app asks GitHub's latest-release API at
+  most once a day (setting `updates`), shows a banner, downloads the APK into `cache/updates/` and opens Android's
+  installer through a FileProvider (`REQUEST_INSTALL_PACKAGES`). `scripts/release.sh X.Y.Z` publishes a release.
 
 ## Data rules
 - Food nutrients are per 100 g. Log entries store a frozen absolute snapshot (editing/deleting a food never
@@ -68,6 +79,7 @@ exact manual checks for the phone.
 
 ## Commands
 - Build everything into an APK: `scripts/build-android.sh [debug|release]`.
+- Publish a release that phones pick up: `scripts/release.sh X.Y.Z ["notes"]` (needs an `origin` GitHub remote).
 - Rebuild the bundled USDA file (after editing the alias table): `scripts/usda-import.sh`.
 - Rust: `cargo test`, `cargo clippy --all-targets`, `cargo fmt`. These use rustup's Rust: `. ~/.cargo/env`
   first, because the Arch `rust` package has no Android targets.
@@ -152,3 +164,10 @@ UniFFI 0.33, JNA 5.19.1, CameraX 1.7.0, zxing-cpp android 3.2.1.
   confirmation, from today on, as method `adaptive` with the estimate stored in `TargetBasis.adaptive` (so the
   dashboard can explain it later); the profile weight becomes the trend weight. Chart drawn with Compose
   Canvas: no chart dependency.
+- 2026-12-06 (M8): No separate `backup` crate: the dump needs the connection, so it lives in `ct-store`
+  (which now uses serde/serde_json, already in the workspace). Backups include the USDA foods (~1.8 MB) so ids,
+  favorites and user names stay consistent. Release builds are signed with the debug keystore on purpose (same
+  signature for every APK). The update check only runs when `updateRepo` is set (by `release.sh`), only talks
+  to GitHub, never installs without the Android installer's confirmation. Display modes cover the day screen;
+  other screens (food search, weight/energy) still show kcal. Input fields are formatted without thousands
+  separators (`inputText`), because "7,700" would parse back as 7.7.

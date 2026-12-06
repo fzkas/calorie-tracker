@@ -247,6 +247,7 @@ name = "ct-providers"
 version = "0.1.0"
 dependencies = [
  "ct-domain",
+ "serde",
  "serde_json",
 ]
 
@@ -263,6 +264,8 @@ version = "0.1.0"
 dependencies = [
  "ct-domain",
  "rusqlite",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

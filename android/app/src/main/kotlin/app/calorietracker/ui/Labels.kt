@@ -57,6 +57,14 @@ fun GoalDirection.label(): String =
         },
     )
 
+/** Fields with their own sentence. */
+private fun invalidText(field: String): Int? =
+    when (field) {
+        "last_meal" -> R.string.error_last_meal
+        "backup" -> R.string.error_backup_invalid
+        else -> null
+    }
+
 /** A sentence for an error from the Rust core. */
 @Composable
 fun CoreException.describe(): String =
@@ -64,7 +72,7 @@ fun CoreException.describe(): String =
         is CoreException.Database -> stringResource(R.string.error_database, detail)
         is CoreException.SchemaTooNew -> stringResource(R.string.error_schema_too_new)
         is CoreException.NotFound -> stringResource(R.string.error_not_found)
-        is CoreException.Invalid -> stringResource(R.string.error_invalid, field)
+        is CoreException.Invalid -> invalidText(field)?.let { stringResource(it) } ?: stringResource(R.string.error_invalid, field)
         is CoreException.InUse -> stringResource(R.string.error_in_use)
     }
 
@@ -74,7 +82,7 @@ fun CoreException.describe(context: android.content.Context): String =
         is CoreException.Database -> context.getString(R.string.error_database, detail)
         is CoreException.SchemaTooNew -> context.getString(R.string.error_schema_too_new)
         is CoreException.NotFound -> context.getString(R.string.error_not_found)
-        is CoreException.Invalid -> context.getString(R.string.error_invalid, field)
+        is CoreException.Invalid -> invalidText(field)?.let { context.getString(it) } ?: context.getString(R.string.error_invalid, field)
         is CoreException.InUse -> context.getString(R.string.error_in_use)
     }
 

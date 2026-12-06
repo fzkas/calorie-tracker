@@ -4,8 +4,9 @@ An open-source, local-first food tracker for Android. It is free with no ads, no
 and every number can be explained. The core (database, nutrition math, search) is written in Rust. The UI is
 Kotlin/Jetpack Compose.
 
-Status: **M7: weight log with a smoothed trend and the adaptive TDEE (measured energy use and a suggested
-target you confirm), on top of recipes, barcode scanning, Open Food Facts, USDA foods and fast search.**
+Status: **M8, the full MVP.** Logging (search, barcodes, recipes, quick add, copy), daily targets with
+explanations, weight trend and adaptive TDEE, settings (meals, display modes, plan numbers), JSON backup and
+restore, CSV export, and an in-app update check.
 
 ## Setup (once)
 
@@ -32,6 +33,27 @@ This builds the Rust core for Android, generates the Kotlin bindings and builds 
 `android/app/build/outputs/apk/debug/app-debug.apk`, with a copy at `~/calorie-tracker-debug.apk`.
 To install it, copy the APK to your phone, open it and allow "install unknown apps".
 
+## Release (update the app on your phone)
+
+Once the code is on GitHub (an `origin` remote and `gh auth login`), one command publishes a new version:
+
+```bash
+scripts/release.sh 0.2.0 "What changed"
+```
+
+It runs the tests, builds the release APK, commits the new version number (`android/version.properties`),
+tags it, pushes and creates a GitHub release with the APK. The app checks GitHub once a day (Settings →
+Updates) and offers the update; Android asks you to confirm the install. Every APK is signed with
+`~/.android/debug.keystore`, so updates install over the app and keep your data. **Keep a copy of that file**:
+without it, a new APK can't update the installed app (you'd have to uninstall, after making a backup).
+
+## Backups
+
+Settings → Your data: "Save a full backup" writes one JSON file with everything (restore it with "Restore from a
+backup", on this or another phone); "Export as CSV" writes a zip with `log.csv` and `weights.csv`. Android's own
+cloud backup is turned off (`allowBackup=false`), so uninstalling the app deletes its data unless you have a
+backup.
+
 ## Test
 
 ```bash
@@ -44,7 +66,8 @@ cargo fmt
 
 Everything is stored on the phone. The app goes online only to look up a barcode you scanned or typed, or when
 you tap "Search Open Food Facts"; those requests go to openfoodfacts.org and contain only the barcode or the
-search words. The camera is used only on the scanner screen. No analytics, no ads, no accounts.
+search words. Builds made with `scripts/release.sh` also ask api.github.com once a day whether there is a newer
+version (turn it off in Settings → Updates); nothing about you is sent. The camera is used only on the scanner screen. No analytics, no ads, no accounts.
 
 ## Data sources and licenses
 

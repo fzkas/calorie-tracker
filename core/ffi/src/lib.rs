@@ -1,6 +1,7 @@
 //! UniFFI facade. Keep this thin: it converts types and forwards to the core crates.
 //! Everything exported here becomes Kotlin in the package `app.calorietracker.core`.
 
+mod app_settings;
 mod food_log;
 mod off;
 mod recipes;
@@ -16,6 +17,7 @@ use ct_domain::model::{GoalMethod, Goals};
 use ct_store::Store;
 use serde::{Deserialize, Serialize};
 
+pub use app_settings::*;
 pub use food_log::*;
 pub use off::*;
 pub use recipes::*;

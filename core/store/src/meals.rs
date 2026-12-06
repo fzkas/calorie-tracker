@@ -81,7 +81,16 @@ impl Store {
     }
 
     /// Hides a meal. Its past log entries stay (they still show in history).
+    /// The last visible meal can't be hidden (`Invalid("last_meal")`).
     pub fn archive_meal(&self, id: i64) -> Result<()> {
+        let active: i64 = self.conn.query_row(
+            "SELECT count(*) FROM meals WHERE archived = 0 AND id != ?1",
+            [id],
+            |r| r.get(0),
+        )?;
+        if active == 0 {
+            return Err(Error::Invalid("last_meal"));
+        }
         if self
             .conn
             .execute("UPDATE meals SET archived = 1 WHERE id = ?1", [id])?
@@ -91,11 +100,37 @@ impl Store {
         }
         Ok(())
     }
+
+    /// Shows a hidden meal again, at the end of the list.
+    pub fn unarchive_meal(&self, id: i64) -> Result<()> {
+        let changed = self.conn.execute(
+            "UPDATE meals SET archived = 0, position = (SELECT coalesce(max(position), -1) + 1 FROM meals)
+             WHERE id = ?1",
+            [id],
+        )?;
+        if changed == 0 {
+            return Err(Error::NotFound);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn last_meal_stays_and_unarchive_appends() {
+        let s = Store::open_in_memory().unwrap();
+        let ids: Vec<i64> = s.meals().unwrap().iter().map(|m| m.id).collect();
+        for id in &ids[..3] {
+            s.archive_meal(*id).unwrap();
+        }
+        assert!(matches!(s.archive_meal(ids[3]), Err(Error::Invalid("last_meal"))));
+        s.unarchive_meal(ids[0]).unwrap();
+        let visible: Vec<i64> = s.meals().unwrap().iter().map(|m| m.id).collect();
+        assert_eq!(visible, vec![ids[3], ids[0]]);
+    }
 
     #[test]
     fn defaults_are_the_four_built_in_meals() {

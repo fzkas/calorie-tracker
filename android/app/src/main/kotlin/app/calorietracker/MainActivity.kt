@@ -34,6 +34,7 @@ import app.calorietracker.ui.CalorieTheme
 import app.calorietracker.ui.DashboardScreen
 import app.calorietracker.ui.FoodEditorScreen
 import app.calorietracker.ui.RecipeEditorScreen
+import app.calorietracker.ui.SettingsScreen
 import app.calorietracker.ui.WeightScreen
 import app.calorietracker.ui.ScanScreen
 import app.calorietracker.ui.SetTargetsScreen
@@ -94,7 +95,9 @@ private fun AppContent(vm: AppViewModel) {
                         onAddFood = { day, meal -> vm.navigate(Screen.AddFood(day, meal)) },
                         onChangeTargets = vm::editTargets,
                         onWeight = { vm.navigate(Screen.Weight) },
+                        onSettings = { vm.navigate(Screen.Settings) },
                     )
+                Screen.Settings -> SettingsScreen(vm, onBack = { vm.back() }, onChangeTargets = vm::editTargets)
                 Screen.Weight -> WeightScreen(vm, onBack = { vm.back() })
                 is Screen.AddFood ->
                     AddFoodScreen(

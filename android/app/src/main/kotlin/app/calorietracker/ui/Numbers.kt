@@ -20,11 +20,21 @@ fun parseNumber(text: String): Double? =
     text
         .trim()
         .replace(',', '.')
+        .filterNot { it.isWhitespace() || it == '\u00A0' || it == '\u202F' }
         .replace(" ", "")
         .toDoubleOrNull()
         ?.takeIf { it.isFinite() }
 
-/** Value as text for an input field: no trailing ".0", locale decimal separator. */
-fun inputText(value: Double): String = fmt(value, 1).replace(" ", "")
+/**
+ * Value as text for an input field: no trailing ".0", locale decimal separator and no thousands
+ * separator (an English "7,700" would read back as 7.7).
+ */
+fun inputText(value: Double): String =
+    NumberFormat.getNumberInstance(Locale.getDefault()).run {
+        isGroupingUsed = false
+        maximumFractionDigits = 1
+        minimumFractionDigits = 0
+        format(value)
+    }
 
 fun Double.grams(): Int = roundToInt()

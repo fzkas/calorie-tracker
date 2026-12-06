@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import app.calorietracker.core.Core
 import app.calorietracker.core.CoreException
 import app.calorietracker.core.DailyTargets
+import app.calorietracker.core.DisplayMode
+import app.calorietracker.core.ReleaseView
 import app.calorietracker.core.NewTargets
 import app.calorietracker.core.OffFoodView
 import app.calorietracker.core.offProductUrl
@@ -23,6 +25,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /** App-level state: what decides the whole screen. */
 sealed interface AppState {
@@ -79,6 +83,9 @@ sealed interface Screen {
         val draft: OffFoodView? = null,
     ) : Screen
 
+    /** Settings: meals, display, plan numbers, data, updates, about. */
+    data object Settings : Screen
+
     /** Weight log, trend and the adaptive TDEE. */
     data object Weight : Screen
 
@@ -111,6 +118,30 @@ sealed interface BarcodeResult {
     ) : BarcodeResult
 }
 
+/** The in-app update check and download. */
+sealed interface UpdateState {
+    data object Idle : UpdateState
+
+    data object Checking : UpdateState
+
+    /** After a check the user started: nothing newer. */
+    data object UpToDate : UpdateState
+
+    data class Available(
+        val release: ReleaseView,
+    ) : UpdateState
+
+    data class Downloading(
+        val release: ReleaseView,
+        val progress: Float,
+    ) : UpdateState
+
+    /** Check or download failed (no connection, GitHub down, unreadable answer). */
+    data class Failed(
+        val release: ReleaseView?,
+    ) : UpdateState
+}
+
 /** A snackbar to show, optionally with Undo. */
 class SnackbarRequest(
     val text: (Context) -> String,
@@ -134,6 +165,16 @@ class AppViewModel(
 
     var snackbar by mutableStateOf<SnackbarRequest?>(null)
 
+    /** How many numbers the dashboard shows (Settings → Display). */
+    var displayMode by mutableStateOf(DisplayMode.FULL)
+        private set
+
+    var update by mutableStateOf<UpdateState>(UpdateState.Idle)
+        private set
+
+    /** The user tapped "Later" on the update banner (until the app restarts). */
+    var updateBannerDismissed by mutableStateOf(false)
+
     private suspend fun core(): Core = (getApplication<CalorieApp>()).core.await()
 
     fun today(): LocalDate = LocalDate.now()
@@ -145,6 +186,134 @@ class AppViewModel(
         viewModelScope.launch {
             prepareFoods()
             reload()
+            runCatching { displayMode = call { it.displayMode() } }
+            autoCheckForUpdate()
+        }
+    }
+
+    // ---------- settings ----------
+
+    fun changeDisplayMode(mode: DisplayMode) {
+        displayMode = mode
+        change({ it.setDisplayMode(mode) })
+    }
+
+    private val resolver get() = getApplication<CalorieApp>().contentResolver
+
+    /** Writes the full JSON backup to a file the user picked. */
+    fun exportBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            snackbar =
+                try {
+                    val json = call { it.exportBackup() }
+                    withContext(Dispatchers.IO) {
+                        resolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
+                    }
+                    SnackbarRequest({ ctx -> ctx.getString(R.string.backup_saved) })
+                } catch (e: CoreException) {
+                    SnackbarRequest({ ctx -> e.describe(ctx) })
+                } catch (_: Exception) {
+                    SnackbarRequest({ ctx -> ctx.getString(R.string.file_write_failed) })
+                }
+        }
+    }
+
+    /** Writes log.csv and weights.csv into one zip file the user picked. */
+    fun exportCsv(uri: android.net.Uri) {
+        viewModelScope.launch {
+            snackbar =
+                try {
+                    val log = call { it.exportLogCsv() }
+                    val weights = call { it.exportWeightsCsv() }
+                    withContext(Dispatchers.IO) {
+                        ZipOutputStream(resolver.openOutputStream(uri, "wt")!!).use { zip ->
+                            for ((name, text) in listOf("log.csv" to log, "weights.csv" to weights)) {
+                                zip.putNextEntry(ZipEntry(name))
+                                zip.write(text.toByteArray())
+                                zip.closeEntry()
+                            }
+                        }
+                    }
+                    SnackbarRequest({ ctx -> ctx.getString(R.string.csv_saved) })
+                } catch (e: CoreException) {
+                    SnackbarRequest({ ctx -> e.describe(ctx) })
+                } catch (_: Exception) {
+                    SnackbarRequest({ ctx -> ctx.getString(R.string.file_write_failed) })
+                }
+        }
+    }
+
+    /** Replaces all data with a backup file. The caller has already asked the user to confirm. */
+    fun importBackup(uri: android.net.Uri) {
+        viewModelScope.launch {
+            try {
+                val json =
+                    withContext(Dispatchers.IO) { resolver.openInputStream(uri)!!.bufferedReader().use { it.readText() } }
+                call { it.importBackup(json) }
+                // The backup may come from another app version: same start-up steps as a fresh start.
+                prepareFoods()
+                displayMode = call { it.displayMode() }
+                dashboardOffset = 0
+                revision++
+                reload()
+                snackbar = SnackbarRequest({ ctx -> ctx.getString(R.string.backup_restored) })
+            } catch (e: CoreException) {
+                snackbar = SnackbarRequest({ ctx -> e.describe(ctx) })
+            } catch (_: Exception) {
+                snackbar = SnackbarRequest({ ctx -> ctx.getString(R.string.file_read_failed) })
+            }
+        }
+    }
+
+    // ---------- updates ----------
+
+    private suspend fun autoCheckForUpdate() {
+        if (Updater.checkUrl == null) return
+        val due = runCatching { call { it.updateCheckDue(System.currentTimeMillis() / 1000) } }.getOrDefault(false)
+        if (due) checkForUpdate(manual = false)
+    }
+
+    /** Asks GitHub for a newer version. A failed automatic check stays silent. */
+    fun checkForUpdate(manual: Boolean) {
+        if (update is UpdateState.Checking || update is UpdateState.Downloading) return
+        update = UpdateState.Checking
+        viewModelScope.launch {
+            update =
+                try {
+                    val release = Updater.check()
+                    runCatching {
+                        call {
+                            it.setUpdateSettings(it.updateSettings().copy(lastChecked = System.currentTimeMillis() / 1000))
+                        }
+                    }
+                    when {
+                        release != null -> UpdateState.Available(release)
+                        manual -> UpdateState.UpToDate
+                        else -> UpdateState.Idle
+                    }
+                } catch (_: NetException) {
+                    if (manual) UpdateState.Failed(null) else UpdateState.Idle
+                } catch (_: CoreException) {
+                    if (manual) UpdateState.Failed(null) else UpdateState.Idle
+                }
+        }
+    }
+
+    /** Downloads the release and opens Android's installer (which asks the user to confirm). */
+    fun downloadUpdate(release: ReleaseView) {
+        if (update is UpdateState.Downloading) return
+        val app = getApplication<CalorieApp>()
+        update = UpdateState.Downloading(release, 0f)
+        viewModelScope.launch {
+            try {
+                val apk = Updater.download(app, release) { p -> update = UpdateState.Downloading(release, p) }
+                update = UpdateState.Available(release)
+                Updater.install(app, apk)
+            } catch (_: NetException) {
+                update = UpdateState.Failed(release)
+            } catch (_: Exception) {
+                update = UpdateState.Failed(release)
+            }
         }
     }
 

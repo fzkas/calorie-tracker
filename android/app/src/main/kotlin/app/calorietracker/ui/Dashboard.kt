@@ -57,6 +57,7 @@ import app.calorietracker.R
 import app.calorietracker.SnackbarRequest
 import app.calorietracker.core.CoreException
 import app.calorietracker.core.DailyTargets
+import app.calorietracker.core.DisplayMode
 import app.calorietracker.core.DayLog
 import app.calorietracker.core.LogEntryView
 import app.calorietracker.core.MealLog
@@ -110,6 +111,7 @@ fun DashboardScreen(
     onAddFood: (LocalDate, Long) -> Unit,
     onChangeTargets: () -> Unit,
     onWeight: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val today = remember { vm.today() }
     val pager = rememberPagerState(initialPage = TODAY_PAGE + vm.dashboardOffset) { PAGE_COUNT }
@@ -190,6 +192,26 @@ fun DashboardScreen(
                             onChangeTargets()
                         },
                     )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.settings)) },
+                        onClick = {
+                            menuOpen = false
+                            onSettings()
+                        },
+                    )
+                }
+            }
+        }
+
+        // A newer version was found by the daily check: offer it, never install by itself.
+        val update = vm.update
+        if (!vm.updateBannerDismissed &&
+            (update is app.calorietracker.UpdateState.Available || update is app.calorietracker.UpdateState.Downloading)
+        ) {
+            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    UpdateStatus(vm, showIdleButton = false)
+                    TextButton(onClick = { vm.updateBannerDismissed = true }) { Text(stringResource(R.string.later)) }
                 }
             }
         }
@@ -269,11 +291,13 @@ private fun DayPage(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { SummaryCard(current.totals, current.targets) }
+        val mode = vm.displayMode
+        if (mode != DisplayMode.JUST_LOG) item { SummaryCard(current.totals, current.targets, mode) }
         if (!complete) item { InfoNote(stringResource(R.string.day_not_fully_logged_note)) }
         items(current.meals, key = { it.meal.id }) { meal ->
             MealCard(
                 meal = meal,
+                mode = mode,
                 onAdd = { onAddFood(meal.meal.id) },
                 onOpen = { onOpenEntry(it, activeMeals) },
                 onCopyFromPreviousDay = { onCopyMealFromPreviousDay(meal.meal) },
@@ -289,6 +313,7 @@ private fun DayPage(
 private fun SummaryCard(
     totals: NutrientValues,
     targets: DailyTargets?,
+    mode: DisplayMode,
 ) {
     var explain by remember { mutableStateOf<ExplainTopic?>(null) }
     val basis = targets?.basis
@@ -297,7 +322,7 @@ private fun SummaryCard(
 
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(
+            if (mode == DisplayMode.FULL) Column(
                 Modifier.clickable(enabled = plan != null, onClickLabel = explainLabel) { explain = ExplainTopic.KCAL },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -386,6 +411,7 @@ private fun MacroColumn(
 @Composable
 private fun MealCard(
     meal: MealLog,
+    mode: DisplayMode,
     onAdd: () -> Unit,
     onOpen: (LogEntryView) -> Unit,
     onCopyFromPreviousDay: () -> Unit,
@@ -404,7 +430,7 @@ private fun MealCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                Text(stringResource(R.string.kcal_value, fmt(meal.totals.kcal)), style = MaterialTheme.typography.bodyMedium)
+                NumbersText(meal.totals, mode)
                 Box {
                     GlyphButton("⋮", stringResource(R.string.meal_options, name), { menuOpen = true })
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -444,7 +470,7 @@ private fun MealCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Text(stringResource(R.string.kcal_value, fmt(e.nutrients.kcal)), style = MaterialTheme.typography.bodyMedium)
+                    NumbersText(e.nutrients, mode)
                 }
             }
             if (!meal.meal.archived) {
@@ -453,6 +479,19 @@ private fun MealCard(
                 }
             }
         }
+    }
+}
+
+/** kcal, or the macros in macro-only mode, or nothing in just-log mode. */
+@Composable
+private fun NumbersText(
+    n: NutrientValues,
+    mode: DisplayMode,
+) {
+    when (mode) {
+        DisplayMode.FULL -> Text(stringResource(R.string.kcal_value, fmt(n.kcal)), style = MaterialTheme.typography.bodyMedium)
+        DisplayMode.MACROS_ONLY -> Text(macroShort(n), style = MaterialTheme.typography.bodySmall)
+        DisplayMode.JUST_LOG -> {}
     }
 }
 
