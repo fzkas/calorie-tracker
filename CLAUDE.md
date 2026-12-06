@@ -63,3 +63,8 @@ UniFFI 0.33, JNA 5.19.1.
   trend (alpha 0.1, gap-aware) is for display. Macro defaults: protein 1.8 g/kg, fat max(0.6 g/kg, 25 % kcal),
   carbs the rest. Plausibility: 4/4/9 ±15 % (or +2 kcal/g fiber for EU labels), 5 kcal slack.
   Mifflin-St Jeor inputs limited to age 18–100.
+- 2026-12-06: Updates. A native app can't hot-swap its code the way the workout tracker's web bundle does, so
+  every update is a new APK. M8 adds an in-app update check: the app polls GitHub Releases, downloads the
+  APK and hands it to the Android installer (needs INTERNET + REQUEST_INSTALL_PACKAGES). It can be turned off
+  in settings and only contacts GitHub. Plus `scripts/release.sh` to build and publish a release in one
+  command. Keep signing with `~/.android/debug.keystore` so updates install over the old app and keep the data.
