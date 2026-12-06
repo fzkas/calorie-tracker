@@ -3,6 +3,7 @@ name = "ct-ffi"
 description = "The only API the Android app sees: a UniFFI facade over the core crates."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [lib]
 name = "ct_ffi"

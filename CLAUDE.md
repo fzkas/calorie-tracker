@@ -38,6 +38,6 @@ UniFFI 0.33, JNA 5.19.1.
 - Each milestone: build, test, commit, then give a short summary to the user.
 
 ## Decisions log
-- 2026-12-06: Stack A (Rust core + Compose via UniFFI). Barcode: CameraX + zxing-cpp (not ML Kit).
+- 2026-12-06: License GPL-3.0-or-later (code). Stack A (Rust core + Compose via UniFFI). Barcode: CameraX + zxing-cpp (not ML Kit).
   Remote OFF text search only on an explicit tap (OFF allows ~10 searches/min). Hungarian names for USDA
   foods: bundled alias table + user aliases. Calorie floor = max(sex floor, BMR), warn only.

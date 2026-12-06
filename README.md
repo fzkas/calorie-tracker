@@ -44,3 +44,7 @@ cargo fmt
 - Open Food Facts (from M5): © Open Food Facts contributors, under the
   [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 - USDA FoodData Central (from M4): public domain (CC0).
+
+## License
+
+The code is licensed under [GPL-3.0-or-later](LICENSE). Food data keeps its own licenses (see above).
