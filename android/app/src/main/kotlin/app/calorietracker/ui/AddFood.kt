@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,8 @@ import app.calorietracker.core.MealView
 import app.calorietracker.core.NutrientValues
 import app.calorietracker.core.Prep
 import app.calorietracker.core.RecentFoodView
+import app.calorietracker.core.OffFoodView
+import app.calorietracker.NetException
 import app.calorietracker.core.Source
 import app.calorietracker.core.nutrientsForGrams
 import kotlinx.coroutines.delay
@@ -78,6 +81,8 @@ fun AddFoodScreen(
     onNewFood: (String) -> Unit,
     onEditFood: (Long) -> Unit,
     onCopyFood: (Long) -> Unit,
+    onScan: () -> Unit,
+    onOffDraft: (OffFoodView) -> Unit,
 ) {
     val day = screen.day.toString()
     var query by remember { mutableStateOf("") }
@@ -87,8 +92,51 @@ fun AddFoodScreen(
     var selected by remember { mutableStateOf<Pair<FoodView, RecentFoodView?>?>(null) }
     var quickAdd by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<FoodView?>(null) }
-    val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<CoreException?>(null) }
+    val scope = rememberCoroutineScope()
+    // Open Food Facts search: only on an explicit tap, results kept until the query changes.
+    var offResults by remember { mutableStateOf<List<OffFoodView>?>(null) }
+    var offLoading by remember { mutableStateOf(false) }
+    var offMessage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(query) {
+        offResults = null
+        offMessage = null
+    }
+
+    fun searchOff() {
+        if (offLoading) return
+        if (!vm.offSearchAllowed()) {
+            offMessage = R.string.off_rate_limited
+            return
+        }
+        offLoading = true
+        offMessage = null
+        scope.launch {
+            try {
+                offResults = vm.searchOff(query)
+            } catch (e: NetException) {
+                offMessage = if (e.offline) R.string.off_offline else R.string.off_error
+            } catch (e: CoreException) {
+                offMessage = R.string.off_error
+            }
+            offLoading = false
+        }
+    }
+
+    fun pickOff(off: OffFoodView) {
+        if (!off.complete) {
+            onOffDraft(off)
+            return
+        }
+        scope.launch {
+            try {
+                val id = vm.saveOff(off)
+                selected = vm.call { it.food(id) } to null
+            } catch (e: CoreException) {
+                error = e
+            }
+        }
+    }
 
     LaunchedEffect(vm.revision) {
         try {
@@ -144,6 +192,7 @@ fun AddFoodScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onScan) { Text(stringResource(R.string.scan)) }
             OutlinedButton(onClick = { quickAdd = true }) { Text(stringResource(R.string.quick_add)) }
             OutlinedButton(onClick = { onNewFood(query.trim()) }) { Text(stringResource(R.string.new_food)) }
         }
@@ -178,6 +227,31 @@ fun AddFoodScreen(
             } else {
                 items(found, key = { "s" + it.id }) { f ->
                     FoodRow(f.title(), foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
+                }
+                item {
+                    Column(Modifier.padding(horizontal = 8.dp)) {
+                        if (offResults == null) {
+                            TextButton(onClick = ::searchOff, enabled = !offLoading) {
+                                Text(stringResource(R.string.search_off, query.trim()))
+                            }
+                        }
+                        if (offLoading) CircularProgressIndicator(Modifier.padding(8.dp))
+                        offMessage?.let { InfoNote(stringResource(it)) }
+                    }
+                }
+                offResults?.let { off ->
+                    item {
+                        ListHeader(stringResource(R.string.off_results))
+                        Text(
+                            stringResource(if (off.isEmpty()) R.string.off_none else R.string.off_attribution),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                    items(off, key = { "o" + it.barcode }) { o ->
+                        FoodRow(o.localName ?: o.name, offSubtitle(o), onClick = { pickOff(o) })
+                    }
                 }
                 item {
                     TextButton(onClick = { onNewFood(query.trim()) }, modifier = Modifier.padding(8.dp)) {
@@ -259,6 +333,15 @@ private fun foodSubtitle(f: FoodView): String {
     if (f.source != Source.USER) parts += f.source.label()
     parts += stringResource(R.string.kcal_per_100g, fmt(f.per100g.kcal))
     if (f.favorite) parts += stringResource(R.string.favorite_mark)
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun offSubtitle(o: OffFoodView): String {
+    val parts = mutableListOf<String>()
+    o.brand?.let { parts += it }
+    o.per100g.kcal?.let { parts += stringResource(R.string.kcal_per_100g, fmt(it)) }
+    if (!o.complete) parts += stringResource(R.string.off_values_missing)
     return parts.joinToString(" · ")
 }
 

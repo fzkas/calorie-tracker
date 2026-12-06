@@ -13,6 +13,9 @@ import app.calorietracker.core.Core
 import app.calorietracker.core.CoreException
 import app.calorietracker.core.DailyTargets
 import app.calorietracker.core.NewTargets
+import app.calorietracker.core.OffFoodView
+import app.calorietracker.core.offProductUrl
+import app.calorietracker.core.offSearchUrl
 import app.calorietracker.core.PlanSettings
 import app.calorietracker.core.Profile
 import app.calorietracker.ui.describe
@@ -57,14 +60,45 @@ sealed interface Screen {
     ) : Screen
 
     /**
-     * Create ([foodId] null) or edit a food. [prefillName] seeds a new food's name;
-     * [copyFromId] starts a new food from a copy of another (e.g. a USDA food).
+     * Create ([foodId] null) or edit a food. [prefillName] / [prefillBarcode] seed a new food;
+     * [copyFromId] starts from a copy of another food (e.g. a USDA one); [draft] from an incomplete
+     * Open Food Facts product.
      */
     data class EditFood(
         val foodId: Long?,
         val prefillName: String = "",
         val copyFromId: Long? = null,
+        val prefillBarcode: String = "",
+        val draft: OffFoodView? = null,
     ) : Screen
+
+    /** The barcode scanner, for adding to [mealId] on [day]. */
+    data class Scan(
+        val day: LocalDate,
+        val mealId: Long,
+    ) : Screen
+}
+
+/** What a barcode lookup found. */
+sealed interface BarcodeResult {
+    /** A saved food (yours, or just saved from Open Food Facts). */
+    data class Found(
+        val foodId: Long,
+    ) : BarcodeResult
+
+    /** Open Food Facts knows it, but values are missing: the user completes it in the editor. */
+    data class Incomplete(
+        val off: OffFoodView,
+    ) : BarcodeResult
+
+    data class Unknown(
+        val barcode: String,
+    ) : BarcodeResult
+
+    /** Not saved locally, and Open Food Facts couldn't be reached. */
+    data class Offline(
+        val barcode: String,
+    ) : BarcodeResult
 }
 
 /** A snackbar to show, optionally with Undo. */
@@ -161,6 +195,48 @@ class AppViewModel(
         }
     }
 
+    // ---------- barcodes and Open Food Facts ----------
+
+    /** Your saved foods first (works offline), then Open Food Facts. A complete OFF product is saved. */
+    suspend fun lookupBarcode(barcode: String): BarcodeResult {
+        call { it.foodByBarcode(barcode) }?.let { return BarcodeResult.Found(it.id) }
+        val json =
+            try {
+                httpGet(offProductUrl(barcode))
+            } catch (e: NetException) {
+                return if (e.offline) BarcodeResult.Offline(barcode) else BarcodeResult.Unknown(barcode)
+            }
+        val off = call { it.readOffProduct(json) } ?: return BarcodeResult.Unknown(barcode)
+        if (!off.complete) return BarcodeResult.Incomplete(off)
+        val id = call { it.saveOffFood(off.barcode) }
+        revision++
+        return BarcodeResult.Found(id)
+    }
+
+    private val offSearches = ArrayDeque<Long>()
+
+    /** Open Food Facts allows about 10 searches a minute; stay under it. False = wait a bit. */
+    fun offSearchAllowed(): Boolean {
+        val now = System.currentTimeMillis()
+        while (offSearches.isNotEmpty() && now - offSearches.first() > 60_000) offSearches.removeFirst()
+        if (offSearches.size >= 8) return false
+        offSearches.addLast(now)
+        return true
+    }
+
+    /** Searches Open Food Facts (only when the user taps the button). Throws [NetException]. */
+    suspend fun searchOff(query: String): List<OffFoodView> {
+        val json = httpGet(offSearchUrl(query))
+        return call { it.readOffSearch(json) }
+    }
+
+    /** Saves a complete OFF search result so it can be logged. */
+    suspend fun saveOff(off: OffFoodView): Long {
+        val id = call { it.saveOffFood(off.barcode) }
+        revision++
+        return id
+    }
+
     /** Makes screens reload their data (after a change made with [call]). */
     fun refresh() {
         revision++
@@ -183,6 +259,11 @@ class AppViewModel(
 
     fun navigate(screen: Screen) {
         stack.add(screen)
+    }
+
+    /** Replaces the current screen (e.g. the scanner by the food editor), so Back skips it. */
+    fun replaceTop(screen: Screen) {
+        stack[stack.lastIndex] = screen
     }
 
     /** Returns false if there was nothing to go back to. */

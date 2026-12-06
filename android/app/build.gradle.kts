@@ -40,4 +40,10 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     // UniFFI's Kotlin bindings call the Rust .so through JNA.
     implementation("net.java.dev.jna:jna:5.19.1@aar")
+    // Barcode scanning (M5): CameraX shows the camera and hands frames to zxing-cpp, an open-source
+    // barcode decoder (no Google Play Services / ML Kit, works offline).
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
+    implementation("io.github.zxing-cpp:android:3.2.1")
 }

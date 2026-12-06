@@ -234,11 +234,20 @@ name = "ct-ffi"
 version = "0.1.0"
 dependencies = [
  "ct-domain",
+ "ct-providers",
  "ct-search",
  "ct-store",
  "serde",
  "serde_json",
  "uniffi",
+]
+
+[[package]]
+name = "ct-providers"
+version = "0.1.0"
+dependencies = [
+ "ct-domain",
+ "serde_json",
 ]
 
 [[package]]

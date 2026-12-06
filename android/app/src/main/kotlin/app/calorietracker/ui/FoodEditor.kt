@@ -39,6 +39,7 @@ import app.calorietracker.core.CoreException
 import app.calorietracker.core.FoodInput
 import app.calorietracker.core.FoodView
 import app.calorietracker.core.NutrientValues
+import app.calorietracker.core.OffFoodView
 import app.calorietracker.core.Prep
 import app.calorietracker.core.ServingView
 import app.calorietracker.core.checkFood
@@ -93,6 +94,25 @@ private class FoodForm(
         f.servings.forEach { servings += ServingRow(it.label, inputText(it.grams)) }
     }
 
+    /** Starts from an Open Food Facts product that lacks some values: the user fills in the rest. */
+    fun loadDraft(off: OffFoodView) {
+        name = off.localName ?: off.name
+        brand = off.brand ?: ""
+        barcode = off.barcode
+        perServing = false
+        val n = off.per100g
+        kcal = n.kcal?.let(::inputText) ?: ""
+        fat = n.fat?.let(::inputText) ?: ""
+        satFat = n.satFat?.let(::inputText) ?: ""
+        carbs = n.carbs?.let(::inputText) ?: ""
+        sugar = n.sugar?.let(::inputText) ?: ""
+        fiber = n.fiber?.let(::inputText) ?: ""
+        protein = n.protein?.let(::inputText) ?: ""
+        salt = n.salt?.let(::inputText) ?: ""
+        servings.clear()
+        off.serving?.let { servings += ServingRow(it.label, inputText(it.grams)) }
+    }
+
     /** The amount the values refer to: 100 g, or the serving size. */
     fun valuesPerGrams(): Double? = if (perServing) parseNumber(perGrams)?.takeIf { it > 0 } else 100.0
 
@@ -141,7 +161,13 @@ fun FoodEditorScreen(
     onBack: () -> Unit,
     onCreated: (Long) -> Unit,
 ) {
-    val form = remember { FoodForm(screen.prefillName) }
+    val form =
+        remember {
+            FoodForm(screen.prefillName).apply {
+                barcode = screen.prefillBarcode
+                screen.draft?.let(::loadDraft)
+            }
+        }
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<CoreException?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -182,6 +208,7 @@ fun FoodEditorScreen(
             )
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (screen.draft != null) InfoNote(stringResource(R.string.off_incomplete))
             TextInput(form.name, { form.name = it }, stringResource(R.string.food_name))
             TextInput(form.brand, { form.brand = it }, stringResource(R.string.food_brand_optional))
             TextInput(form.barcode, { form.barcode = it }, stringResource(R.string.food_barcode_optional))

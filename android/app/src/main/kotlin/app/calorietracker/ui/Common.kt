@@ -95,7 +95,7 @@ fun amountText(
     when {
         grams == null -> stringResource(R.string.quick_add)
         servingLabel != null && servingCount != null ->
-            stringResource(R.string.amount_serving, fmt(servingCount, 2), servingLabel, fmt(grams))
+            stringResource(R.string.amount_serving, fmt(servingCount, 2), servingName(servingLabel), fmt(grams))
         else -> stringResource(R.string.amount_grams, fmt(grams))
     }
 

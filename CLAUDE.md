@@ -42,7 +42,15 @@ exact manual checks for the phone.
   downloads the CSV into `data/usda-raw/` (git-ignored) and runs it. Hungarian names live in
   `data/usda-aliases-hu.tsv`. At start the app imports the file if its version differs (`import_usda`, an upsert
   by `(source, source_id)` that keeps ids, favorites and user names).
-- Planned crates: `providers` (`FoodProvider` trait: local/USDA/OFF), `backup`.
+- **`core/providers` (`ct-providers`)**: Open Food Facts URLs, User-Agent and JSON → `OffProduct`/`FoodData`
+  (numbers as strings, kJ-only energy, sodium → salt, brand prefixes, serving labels cleaned to "bar"/"serving").
+  No network code: Kotlin's `Net.kt` (`httpGet`, HttpURLConnection) fetches; the FFI parses
+  (`read_off_product`, `read_off_search`), caches the products and saves one on demand (`save_off_food`).
+  Barcode validation (EAN-13/8, UPC-A → EAN-13, check digit) is `ct_domain::barcode`.
+- **Scanner** (`ui/ScanScreen.kt`): CameraX preview + ImageAnalysis → zxing-cpp (`EAN_UPC`); a code must be read
+  twice in a row. Lookup order (`AppViewModel.lookupBarcode`): saved food by barcode → OFF → complete: save and
+  open the amount sheet; incomplete: food editor with the OFF draft; unknown/offline: "add from label".
+- Planned crates: `backup`.
 
 ## Data rules
 - Food nutrients are per 100 g. Log entries store a frozen absolute snapshot (editing/deleting a food never
@@ -63,7 +71,7 @@ exact manual checks for the phone.
 
 ## Versions (pinned; change deliberately)
 AGP 9.4.1 (built-in Kotlin), Gradle 9.8.2, Kotlin / Compose compiler plugin 2.5.0, Compose BOM 2026.12.00,
-UniFFI 0.33, JNA 5.19.1.
+UniFFI 0.33, JNA 5.19.1, CameraX 1.7.0, zxing-cpp android 3.2.1.
 
 ## Conventions
 - Logic goes in Rust with unit tests. Kotlin only renders and forwards input.
@@ -112,6 +120,14 @@ UniFFI 0.33, JNA 5.19.1.
   language is passed to the core (`set_language`): `FoodView.local_name` and log labels use it. USDA foods are
   not edited in place (a re-import would undo it): the UI offers rename and "copy as my food".
   New dependency: `csv` in the import tool only (USDA quotes fields containing commas); not in the app.
+- 2026-12-06 (M5): HTTP stays in Kotlin (Android's HTTPS, no TLS crate in Rust); Rust builds URLs and parses.
+  OFF's old `cgi/search.pl` now needs an account, so text search uses `search.openfoodfacts.org/search`
+  (search-a-licious); barcode lookup uses `world.openfoodfacts.org/api/v2/product`. Text search only on an
+  explicit tap, at most 8 a minute (client-side). OFF products are saved as source `off` with the barcode, so a
+  second scan works offline. Non-English/Hungarian names become aliases. Permissions added: INTERNET (OFF only)
+  and CAMERA (scanner only, asked on first use). New dependencies: CameraX 1.7.0 (camera2, lifecycle, view)
+  and zxing-cpp android 3.2.1, as decided in M0 (no ML Kit / Play Services). Common serving words from the
+  databases ("slice", "serving", "cup") are translated in the UI (`servingName`).
 - 2026-12-06: Updates. A native app can't hot-swap its code the way the workout tracker's web bundle does, so
   every update is a new APK. M8 adds an in-app update check: the app polls GitHub Releases, downloads the
   APK and hands it to the Android installer (needs INTERNET + REQUEST_INSTALL_PACKAGES). It can be turned off

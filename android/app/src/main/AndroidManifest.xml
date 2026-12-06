@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Internet: only Open Food Facts lookups, and only when you scan a barcode or tap "search Open Food
+         Facts". No analytics, no other servers. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Camera: only on the barcode scanner screen, asked for when you open it. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- allowBackup=false: no silent copy of food/weight data to Google Drive.
          Backups are the app's own JSON export (M8). -->
     <application

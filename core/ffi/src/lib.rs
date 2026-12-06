@@ -2,6 +2,7 @@
 //! Everything exported here becomes Kotlin in the package `app.calorietracker.core`.
 
 mod food_log;
+mod off;
 mod targets;
 mod usda;
 
@@ -14,6 +15,7 @@ use ct_store::Store;
 use serde::{Deserialize, Serialize};
 
 pub use food_log::*;
+pub use off::*;
 pub use targets::{
     Activity, GoalDirection, PlanSettings, Profile, Sex, TargetPlan, default_plan_settings, macro_kcal,
     plan_targets,
@@ -136,6 +138,8 @@ pub struct Core {
     index: Mutex<Option<ct_search::Index>>,
     /// UI language ("en", "hu"): picks which alias is a food's local name.
     lang: Mutex<String>,
+    /// Open Food Facts products from the last lookups/searches, by barcode, until the user picks one.
+    off_cache: Mutex<std::collections::HashMap<String, ct_providers::off::OffProduct>>,
 }
 
 #[uniffi::export]
@@ -147,6 +151,7 @@ impl Core {
             store: Mutex::new(Store::open(path)?),
             index: Mutex::new(None),
             lang: Mutex::new("en".into()),
+            off_cache: Mutex::new(Default::default()),
         }))
     }
 
@@ -245,6 +250,14 @@ impl Core {
 
     pub(crate) fn index(&self) -> MutexGuard<'_, Option<ct_search::Index>> {
         self.index.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub(crate) fn off_cache(
+        &self,
+    ) -> MutexGuard<'_, std::collections::HashMap<String, ct_providers::off::OffProduct>> {
+        self.off_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     pub(crate) fn lang(&self) -> String {

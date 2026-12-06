@@ -114,3 +114,36 @@ fun FoodIssue.describe(): String =
         FoodIssue.SatFatExceedsFat -> stringResource(R.string.issue_satfat_exceeds_fat)
         FoodIssue.PerServingWithoutSize -> stringResource(R.string.issue_serving_size_missing)
     }
+
+/** A serving name from a food database ("slice", "cup"), translated when it is a common word. */
+@Composable
+fun servingName(label: String): String =
+    when (label.trim().lowercase()) {
+        "serving" -> stringResource(R.string.serving_word_serving)
+        "piece" -> stringResource(R.string.serving_word_piece)
+        "slice" -> stringResource(R.string.serving_word_slice)
+        "cup" -> stringResource(R.string.serving_word_cup)
+        "tbsp" -> stringResource(R.string.serving_word_tbsp)
+        "tablespoon" -> stringResource(R.string.serving_word_tablespoon)
+        "tsp" -> stringResource(R.string.serving_word_tsp)
+        "teaspoon" -> stringResource(R.string.serving_word_teaspoon)
+        "medium" -> stringResource(R.string.serving_word_medium)
+        "large" -> stringResource(R.string.serving_word_large)
+        "small" -> stringResource(R.string.serving_word_small)
+        "extra large" -> stringResource(R.string.serving_word_extra_large)
+        "package" -> stringResource(R.string.serving_word_package)
+        "bar" -> stringResource(R.string.serving_word_bar)
+        "can" -> stringResource(R.string.serving_word_can)
+        "bottle" -> stringResource(R.string.serving_word_bottle)
+        "container" -> stringResource(R.string.serving_word_container)
+        "portion" -> stringResource(R.string.serving_word_portion)
+        "fillet" -> stringResource(R.string.serving_word_fillet)
+        "clove" -> stringResource(R.string.serving_word_clove)
+        "leaf" -> stringResource(R.string.serving_word_leaf)
+        "stalk" -> stringResource(R.string.serving_word_stalk)
+        "cookie" -> stringResource(R.string.serving_word_cookie)
+        "egg" -> stringResource(R.string.serving_word_egg)
+        "glass" -> stringResource(R.string.serving_word_glass)
+        "pat" -> stringResource(R.string.serving_word_pat)
+        else -> label
+    }

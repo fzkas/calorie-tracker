@@ -5,6 +5,7 @@
 //! Functions never return user-facing sentences: the UI owns all text (i18n).
 
 pub mod adaptive;
+pub mod barcode;
 pub mod day;
 pub mod energy;
 pub mod macros;

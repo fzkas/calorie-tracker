@@ -84,7 +84,7 @@ fun AmountEditor(
                     FilterChip(
                         selected = state.unit == s,
                         onClick = { state.select(s) },
-                        label = { Text(stringResource(R.string.serving_chip, s.label, fmt(s.grams))) },
+                        label = { Text(stringResource(R.string.serving_chip, servingName(s.label), fmt(s.grams))) },
                     )
                 }
             }
@@ -93,7 +93,7 @@ fun AmountEditor(
             value = state.quantity,
             onChange = { state.quantity = it },
             label =
-                state.unit?.let { stringResource(R.string.quantity_of, it.label) }
+                state.unit?.let { stringResource(R.string.quantity_of, servingName(it.label)) }
                     ?: stringResource(R.string.amount_in_grams),
             modifier = Modifier.fillMaxWidth(),
             imeAction = imeAction,
