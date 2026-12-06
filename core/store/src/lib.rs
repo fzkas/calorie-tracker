@@ -43,6 +43,15 @@ impl Store {
         Ok(Store { conn })
     }
 
+    /// Runs `f` as one all-or-nothing transaction. Inside `f`, don't call store methods that start
+    /// their own transaction (`create_food`, `update_food`, `reorder_meals`): SQLite can't nest them.
+    pub fn in_transaction<T>(&self, f: impl FnOnce(&Store) -> Result<T>) -> Result<T> {
+        let tx = self.conn.unchecked_transaction()?;
+        let out = f(self)?; // on error, `tx` is dropped and rolls back
+        tx.commit()?;
+        Ok(out)
+    }
+
     pub fn schema_version(&self) -> Result<u32> {
         migrations::current_version(&self.conn)
     }
@@ -88,6 +97,23 @@ mod tests {
         let store = Store::open_in_memory().unwrap();
         assert_eq!(store.schema_version().unwrap(), SCHEMA_VERSION);
         assert!(Store::sqlite_version().starts_with('3'));
+    }
+
+    #[test]
+    fn transactions_commit_or_roll_back_together() {
+        let store = Store::open_in_memory().unwrap();
+        store
+            .in_transaction(|s| {
+                s.set_setting("a", "1")?;
+                s.set_setting("b", "2")
+            })
+            .unwrap();
+        let failed = store.in_transaction(|s| {
+            s.set_setting("a", "changed")?;
+            s.set_weight(ct_domain::Day(0), -1.0) // invalid → whole transaction rolls back
+        });
+        assert!(failed.is_err());
+        assert_eq!(store.setting("a").unwrap().as_deref(), Some("1"));
     }
 
     #[test]

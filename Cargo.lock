@@ -214,6 +214,8 @@ version = "0.1.0"
 dependencies = [
  "ct-domain",
  "ct-store",
+ "serde",
+ "serde_json",
  "uniffi",
 ]
 

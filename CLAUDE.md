@@ -19,7 +19,14 @@ exact manual checks for the phone.
   `Core` object (holds `Mutex<Store>`), `CoreError` → Kotlin `CoreException`. Don't name an error field
   `message` (it clashes with `Throwable.message`). Kotlin package `app.calorietracker.core`, read
   automatically from `core/ffi/uniffi.toml`.
-- **Android app** (`android/`) is a thin Compose UI that calls the generated bindings through JNA.
+- **Android app** (`android/`): `CalorieApp` (Application) opens the one `Core` off the main thread
+  (`core: Deferred<Core>`). `AppViewModel` holds `AppState` (Loading / Failed / SetTargets / Home) and does all
+  core calls on `Dispatchers.IO`. Screens in `ui/`: `SetTargetsScreen` (onboarding + change targets),
+  `HomeScreen` (placeholder until the M3 dashboard), `Explain.kt` (the "how is this calculated" dialogs,
+  formatting numbers that come from Rust's `TargetPlan`, never computing them), `Theme.kt`, `Numbers.kt`
+  (locale formatting; parsing accepts `,` and `.`), `Labels.kt` (enum → string resource).
+  No navigation library: the state decides the screen.
+- The Android app is a thin Compose UI that calls the generated bindings through JNA.
   Generated code is in `android/app/build/generated/uniffi/kotlin`. The `.so` files go in
   `android/app/src/main/jniLibs`. Both are build outputs and are not committed.
 - Planned crates: `search`, `providers` (`FoodProvider` trait: local/USDA/OFF), `backup`, `tools/usda-import`.
@@ -52,6 +59,12 @@ UniFFI 0.33, JNA 5.19.1.
 - Neutral colours for over/under targets. No guilt UI.
 - New dependencies need a stated reason (see the README and this file).
 - Each milestone: build, test, commit, then give a short summary to the user.
+- Strings without format arguments must not use `%%` (Android shows it literally); use
+  `formatted="false"` if the text contains `%`.
+- Guardrail notes (rate cap, kcal floor, macro mismatch) use the neutral `InfoNote`, never error colours.
+- UI check on the emulator: `scripts/build-android.sh`, boot the `wt_phone` AVD headless, `adb install -r`,
+  drive it with `adb shell input` / `uiautomator dump`. Per-app Hungarian:
+  `adb shell cmd locale set-app-locales app.calorietracker --locales hu-HU`.
 
 ## Decisions log
 - 2026-12-06: License GPL-3.0-or-later (code). Stack A (Rust core + Compose via UniFFI). Barcode: CameraX + zxing-cpp (not ML Kit).
@@ -63,6 +76,13 @@ UniFFI 0.33, JNA 5.19.1.
   trend (alpha 0.1, gap-aware) is for display. Macro defaults: protein 1.8 g/kg, fat max(0.6 g/kg, 25 % kcal),
   carbs the rest. Plausibility: 4/4/9 ±15 % (or +2 kcal/g fiber for EU labels), 5 kcal slack.
   Mifflin-St Jeor inputs limited to age 18–100.
+- 2026-12-06 (M2): The profile and plan settings are JSON in `settings` (keys `profile`, `plan_settings`);
+  each goal stores its basis (profile + settings) in `goals.inputs_json`, so old targets stay explainable.
+  Saving targets also records the entered weight as today's weigh-in (one transaction). Formula kcal is
+  rounded to 10 in Rust (`kcal_rounded`) and the macros are computed from the rounded value. Manual targets
+  are saved as method `manual`; below-floor or mismatched macros only show a neutral note.
+  The Kotlin package is read from `core/ffi/uniffi.toml` automatically; the build script only replaces the
+  generated bindings when they change (rewriting them broke Gradle's incremental Kotlin compile).
 - 2026-12-06: Updates. A native app can't hot-swap its code the way the workout tracker's web bundle does, so
   every update is a new APK. M8 adds an in-app update check: the app polls GitHub Releases, downloads the
   APK and hands it to the Android installer (needs INTERNET + REQUEST_INSTALL_PACKAGES). It can be turned off

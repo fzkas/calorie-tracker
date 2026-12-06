@@ -23,10 +23,18 @@ cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o "$JNI_DIR" build --release -p 
 
 echo "==> 2/3 Generating Kotlin bindings"
 cargo build -p ct-ffi --lib
-rm -rf "$BINDINGS_DIR"
+# Generate into a temp folder and only replace the bindings when they changed, so Gradle's
+# incremental Kotlin compile isn't confused by files that are rewritten with the same content.
+TMP_BINDINGS="$(mktemp -d)"
+trap 'rm -rf "$TMP_BINDINGS"' EXIT
 cargo run -q -p ct-ffi --bin uniffi-bindgen -- generate \
-    --library target/debug/libct_ffi.so --language kotlin --out-dir "$BINDINGS_DIR" \
+    --library target/debug/libct_ffi.so --language kotlin --out-dir "$TMP_BINDINGS" \
     --no-format
+if ! diff -rq "$TMP_BINDINGS" "$BINDINGS_DIR" >/dev/null 2>&1; then
+    rm -rf "$BINDINGS_DIR"
+    mkdir -p "$(dirname "$BINDINGS_DIR")"
+    cp -r "$TMP_BINDINGS" "$BINDINGS_DIR"
+fi
 
 echo "==> 3/3 Building APK ($MODE)"
 TASK="assemble${MODE^}"
