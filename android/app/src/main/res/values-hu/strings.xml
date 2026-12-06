@@ -265,4 +265,35 @@
     <string name="serving_word_glass">pohár</string>
     <string name="serving_word_pat">kocka</string>
     <string name="camera_failed">A kamera nem indult el. Beírhatod a vonalkód alatti számot is.</string>
+    <string name="recipe">Recept</string>
+    <string name="recipes">Receptek</string>
+    <string name="new_recipe">Új recept</string>
+    <string name="edit_recipe">Recept szerkesztése</string>
+    <string name="recipe_name">Recept neve</string>
+    <string name="ingredients">Hozzávalók</string>
+    <string name="add_ingredient">Hozzávaló hozzáadása</string>
+    <string name="remove_ingredient">%1$s törlése</string>
+    <string name="no_ingredients_yet">Még nincs hozzávaló.</string>
+    <string name="ingredients_raw_hint">A hozzávalókat főzés előtti súlyukkal add meg.</string>
+    <string name="finished_dish">Kész étel</string>
+    <string name="cooked_weight">Főtt súly (g)</string>
+    <string name="cooked_weight_hint">Ha üresen hagyod, a hozzávalók súlyát használjuk (%1$s g).</string>
+    <string name="cooked_weight_hint_empty">Főzés után mérd le az egész ételt.</string>
+    <string name="portions_optional">Adagok (nem kötelező)</string>
+    <string name="save_recipe">Recept mentése</string>
+    <string name="recipe_required_hint">Adj meg egy nevet és legalább egy hozzávalót.</string>
+    <string name="delete_recipe">Recept törlése</string>
+    <string name="delete_recipe_title">Törlöd a receptet?</string>
+    <string name="delete_recipe_text">A már naplózott bejegyzések nem változnak.</string>
+    <string name="recipe_nutrition">Tápérték</string>
+    <string name="per_portion_of">Adagonként (%1$s g)</string>
+    <string name="per_100g_cooked">100 g kész ételben</string>
+    <string name="whole_dish">Az egész étel (%1$s g)</string>
+    <string name="recipe_explain">A hozzávalók összesen %1$s kcal-t adnak, ez oszlik el a %2$s g kész ételen.</string>
+    <string name="kcal_per_portion">%1$s kcal / adag</string>
+    <plurals name="ingredient_count">
+        <item quantity="one">%d hozzávaló</item>
+        <item quantity="other">%d hozzávaló</item>
+    </plurals>
+    <string name="error_in_use">Ezt az ételt egy recept használja. Előbb vedd ki a receptből.</string>
 </resources>

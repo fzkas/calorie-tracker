@@ -57,6 +57,13 @@ sealed interface Screen {
         val day: LocalDate,
         val mealId: Long,
         val openFoodId: Long? = null,
+        val openRecipeId: Long? = null,
+    ) : Screen
+
+    /** Create ([recipeId] null) or edit a recipe. */
+    data class EditRecipe(
+        val recipeId: Long?,
+        val prefillName: String = "",
     ) : Screen
 
     /**
@@ -281,9 +288,19 @@ class AppViewModel(
         revision++
     }
 
+    /** After creating a recipe from the add screen: go back there and open its amount sheet. */
+    fun recipeCreated(recipeId: Long) {
+        back()
+        val top = stack.lastOrNull()
+        if (top is Screen.AddFood) stack[stack.lastIndex] = top.copy(openRecipeId = recipeId)
+        revision++
+    }
+
     fun clearOpenFood() {
         val top = stack.lastOrNull()
-        if (top is Screen.AddFood && top.openFoodId != null) stack[stack.lastIndex] = top.copy(openFoodId = null)
+        if (top is Screen.AddFood && (top.openFoodId != null || top.openRecipeId != null)) {
+            stack[stack.lastIndex] = top.copy(openFoodId = null, openRecipeId = null)
+        }
     }
 
     // ---------- targets ----------

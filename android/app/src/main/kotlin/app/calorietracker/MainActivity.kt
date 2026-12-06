@@ -33,6 +33,7 @@ import app.calorietracker.ui.AddFoodScreen
 import app.calorietracker.ui.CalorieTheme
 import app.calorietracker.ui.DashboardScreen
 import app.calorietracker.ui.FoodEditorScreen
+import app.calorietracker.ui.RecipeEditorScreen
 import app.calorietracker.ui.ScanScreen
 import app.calorietracker.ui.SetTargetsScreen
 import app.calorietracker.ui.describe
@@ -102,6 +103,18 @@ private fun AppContent(vm: AppViewModel) {
                         onCopyFood = { id -> vm.navigate(Screen.EditFood(null, copyFromId = id)) },
                         onScan = { vm.navigate(Screen.Scan(screen.day, screen.mealId)) },
                         onOffDraft = { off -> vm.navigate(Screen.EditFood(null, draft = off)) },
+                        onNewRecipe = { name -> vm.navigate(Screen.EditRecipe(null, name)) },
+                        onEditRecipe = { id -> vm.navigate(Screen.EditRecipe(id)) },
+                    )
+                is Screen.EditRecipe ->
+                    RecipeEditorScreen(
+                        vm = vm,
+                        screen = screen,
+                        onBack = {
+                            vm.back()
+                            vm.refresh()
+                        },
+                        onCreated = vm::recipeCreated,
                     )
                 is Screen.Scan ->
                     ScanScreen(

@@ -261,7 +261,7 @@ impl Store {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn insert_entry(
+    pub(crate) fn insert_entry(
         &self,
         id_and_position: Option<(i64, i64)>,
         day: Day,

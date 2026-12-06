@@ -126,6 +126,29 @@ pub struct Meal {
     pub archived: bool,
 }
 
+/// One ingredient of a recipe: a food and its raw weight in the recipe.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RecipeIngredient {
+    pub food_id: i64,
+    pub grams: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecipeData {
+    pub name: String,
+    pub ingredients: Vec<RecipeIngredient>,
+    /// Weight of the finished dish. `None`: the ingredients' total weight is used.
+    pub cooked_grams: Option<f64>,
+    /// How many equal portions the dish makes (for logging "1 portion").
+    pub portions: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Recipe {
+    pub id: i64,
+    pub data: RecipeData,
+}
+
 /// What a log entry refers to.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum LogSource {

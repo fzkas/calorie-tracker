@@ -10,6 +10,7 @@ mod goals;
 mod log;
 mod meals;
 mod migrations;
+mod recipes;
 mod settings;
 mod weights;
 

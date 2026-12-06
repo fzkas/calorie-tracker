@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +55,7 @@ import app.calorietracker.core.MealView
 import app.calorietracker.core.NutrientValues
 import app.calorietracker.core.Prep
 import app.calorietracker.core.RecentFoodView
+import app.calorietracker.core.RecipeView
 import app.calorietracker.core.OffFoodView
 import app.calorietracker.NetException
 import app.calorietracker.core.Source
@@ -83,6 +85,8 @@ fun AddFoodScreen(
     onCopyFood: (Long) -> Unit,
     onScan: () -> Unit,
     onOffDraft: (OffFoodView) -> Unit,
+    onNewRecipe: (String) -> Unit,
+    onEditRecipe: (Long) -> Unit,
 ) {
     val day = screen.day.toString()
     var query by remember { mutableStateOf("") }
@@ -91,6 +95,9 @@ fun AddFoodScreen(
     var results by remember { mutableStateOf<List<FoodView>?>(null) }
     var selected by remember { mutableStateOf<Pair<FoodView, RecentFoodView?>?>(null) }
     var quickAdd by remember { mutableStateOf(false) }
+    var recipes by remember { mutableStateOf<List<RecipeView>>(emptyList()) }
+    var recipeResults by remember { mutableStateOf<List<RecipeView>>(emptyList()) }
+    var selectedRecipe by remember { mutableStateOf<RecipeView?>(null) }
     var renaming by remember { mutableStateOf<FoodView?>(null) }
     var error by remember { mutableStateOf<CoreException?>(null) }
     val scope = rememberCoroutineScope()
@@ -142,6 +149,7 @@ fun AddFoodScreen(
         try {
             recents = vm.call { it.recentFoods(RECENT_LIMIT) }
             favorites = vm.call { it.favoriteFoods() }
+            recipes = vm.call { it.recipes() }
         } catch (e: CoreException) {
             error = e
         }
@@ -156,7 +164,13 @@ fun AddFoodScreen(
             return@LaunchedEffect
         }
         delay(150) // debounce typing
+        recipeResults = try { vm.call { it.searchRecipes(query) } } catch (e: CoreException) { emptyList() }
         results = try { vm.call { it.searchFoods(query) } } catch (e: CoreException) { emptyList() }
+    }
+    LaunchedEffect(screen.openRecipeId) {
+        val id = screen.openRecipeId ?: return@LaunchedEffect
+        selectedRecipe = runCatching { vm.call { it.recipe(id) } }.getOrNull()
+        vm.clearOpenFood()
     }
     LaunchedEffect(screen.openFoodId) {
         val id = screen.openFoodId ?: return@LaunchedEffect
@@ -191,10 +205,11 @@ fun AddFoodScreen(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onScan) { Text(stringResource(R.string.scan)) }
             OutlinedButton(onClick = { quickAdd = true }) { Text(stringResource(R.string.quick_add)) }
             OutlinedButton(onClick = { onNewFood(query.trim()) }) { Text(stringResource(R.string.new_food)) }
+            OutlinedButton(onClick = { onNewRecipe(query.trim()) }) { Text(stringResource(R.string.new_recipe)) }
         }
         error?.let { Text(it.describe(), Modifier.padding(16.dp)) }
 
@@ -221,10 +236,19 @@ fun AddFoodScreen(
                         FoodRow(f.title(), foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
                     }
                 }
-                if (recents.isEmpty() && favorites.isEmpty()) {
+                if (recipes.isNotEmpty()) {
+                    item { ListHeader(stringResource(R.string.recipes)) }
+                    items(recipes, key = { "c" + it.id }) { r ->
+                        FoodRow(r.name, recipeSubtitle(r), onClick = { selectedRecipe = r })
+                    }
+                }
+                if (recents.isEmpty() && favorites.isEmpty() && recipes.isEmpty()) {
                     item { Text(stringResource(R.string.no_foods_yet), Modifier.padding(16.dp)) }
                 }
             } else {
+                items(recipeResults, key = { "cr" + it.id }) { r ->
+                    FoodRow(r.name, recipeSubtitle(r), onClick = { selectedRecipe = r })
+                }
                 items(found, key = { "s" + it.id }) { f ->
                     FoodRow(f.title(), foodSubtitle(f), onClick = { selected = f to recents.find { it.food.id == f.id } })
                 }
@@ -295,6 +319,22 @@ fun AddFoodScreen(
         )
     }
 
+    selectedRecipe?.let { recipe ->
+        RecipeSheet(
+            recipe = recipe,
+            mealName = resolvedMeal,
+            onDismiss = { selectedRecipe = null },
+            onLog = { grams, label, count ->
+                vm.change({ it.logRecipe(day, screen.mealId, recipe.id, grams, label, count) }, added(recipe.name, resolvedMeal))
+                selectedRecipe = null
+            },
+            onEdit = {
+                selectedRecipe = null
+                onEditRecipe(recipe.id)
+            },
+        )
+    }
+
     renaming?.let { food ->
         RenameDialog(
             food = food,
@@ -334,6 +374,57 @@ private fun foodSubtitle(f: FoodView): String {
     parts += stringResource(R.string.kcal_per_100g, fmt(f.per100g.kcal))
     if (f.favorite) parts += stringResource(R.string.favorite_mark)
     return parts.joinToString(" · ")
+}
+
+@Composable
+private fun recipeSubtitle(r: RecipeView): String {
+    val parts = mutableListOf(stringResource(R.string.recipe))
+    val n = r.nutrition
+    val perPortion = n.perPortion
+    parts +=
+        if (perPortion != null) {
+            stringResource(R.string.kcal_per_portion, fmt(perPortion.kcal))
+        } else {
+            stringResource(R.string.kcal_per_100g, fmt(n.per100g.kcal))
+        }
+    return parts.joinToString(" · ")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecipeSheet(
+    recipe: RecipeView,
+    mealName: String,
+    onDismiss: () -> Unit,
+    onLog: (Double, String?, Double?) -> Unit,
+    onEdit: () -> Unit,
+) {
+    // One portion by default when the recipe has portions, else 100 g.
+    val amount = remember(recipe.id) { AmountState.default(recipe.servings) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(recipe.name, style = MaterialTheme.typography.titleLarge)
+            Text(
+                listOf(
+                    stringResource(R.string.recipe),
+                    pluralStringResource(R.plurals.ingredient_count, recipe.ingredients.size, recipe.ingredients.size),
+                    stringResource(R.string.kcal_per_100g, fmt(recipe.nutrition.per100g.kcal)),
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            AmountEditor(amount, preview = { g -> nutrientsForGrams(recipe.nutrition.per100g, g) })
+            Button(
+                onClick = { amount.grams?.let { onLog(it, amount.servingLabel, amount.servingCount) } },
+                enabled = amount.grams != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.add_to_meal, mealName)) }
+            TextButton(onClick = onEdit) { Text(stringResource(R.string.edit_recipe)) }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
 }
 
 @Composable

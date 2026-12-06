@@ -266,4 +266,35 @@
     <string name="serving_word_glass">glass</string>
     <string name="serving_word_pat">pat</string>
     <string name="camera_failed">The camera couldn’t start. You can type the number under the barcode instead.</string>
+    <string name="recipe">Recipe</string>
+    <string name="recipes">Recipes</string>
+    <string name="new_recipe">New recipe</string>
+    <string name="edit_recipe">Edit recipe</string>
+    <string name="recipe_name">Recipe name</string>
+    <string name="ingredients">Ingredients</string>
+    <string name="add_ingredient">Add ingredient</string>
+    <string name="remove_ingredient">Remove %1$s</string>
+    <string name="no_ingredients_yet">No ingredients yet.</string>
+    <string name="ingredients_raw_hint">Enter ingredients as you weighed them before cooking.</string>
+    <string name="finished_dish">Finished dish</string>
+    <string name="cooked_weight">Cooked weight (g)</string>
+    <string name="cooked_weight_hint">Leave empty to use the ingredients’ weight (%1$s g).</string>
+    <string name="cooked_weight_hint_empty">Weigh the whole dish after cooking.</string>
+    <string name="portions_optional">Portions (optional)</string>
+    <string name="save_recipe">Save recipe</string>
+    <string name="recipe_required_hint">Add a name and at least one ingredient.</string>
+    <string name="delete_recipe">Delete recipe</string>
+    <string name="delete_recipe_title">Delete this recipe?</string>
+    <string name="delete_recipe_text">Entries you already logged stay as they are.</string>
+    <string name="recipe_nutrition">Nutrition</string>
+    <string name="per_portion_of">Per portion (%1$s g)</string>
+    <string name="per_100g_cooked">Per 100 g cooked</string>
+    <string name="whole_dish">Whole dish (%1$s g)</string>
+    <string name="recipe_explain">The ingredients add up to %1$s kcal; this is spread over the cooked weight of %2$s g.</string>
+    <string name="kcal_per_portion">%1$s kcal / portion</string>
+    <plurals name="ingredient_count">
+        <item quantity="one">%d ingredient</item>
+        <item quantity="other">%d ingredients</item>
+    </plurals>
+    <string name="error_in_use">This food is used in a recipe. Remove it from the recipe first.</string>
 </resources>

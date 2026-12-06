@@ -3,6 +3,7 @@
 
 mod food_log;
 mod off;
+mod recipes;
 mod targets;
 mod usda;
 
@@ -16,6 +17,7 @@ use serde::{Deserialize, Serialize};
 
 pub use food_log::*;
 pub use off::*;
+pub use recipes::*;
 pub use targets::{
     Activity, GoalDirection, PlanSettings, Profile, Sex, TargetPlan, default_plan_settings, macro_kcal,
     plan_targets,
@@ -47,6 +49,8 @@ pub enum CoreError {
     Invalid {
         field: String,
     },
+    /// Can't delete it: a recipe still uses this food.
+    InUse,
 }
 
 impl fmt::Display for CoreError {
@@ -58,6 +62,7 @@ impl fmt::Display for CoreError {
             }
             CoreError::NotFound => write!(f, "not found"),
             CoreError::Invalid { field } => write!(f, "invalid value: {field}"),
+            CoreError::InUse => write!(f, "still in use"),
         }
     }
 }
@@ -71,6 +76,7 @@ impl From<ct_store::Error> for CoreError {
                 CoreError::SchemaTooNew { found, supported }
             }
             ct_store::Error::NotFound => CoreError::NotFound,
+            ct_store::Error::InUse => CoreError::InUse,
             ct_store::Error::Invalid(field) => CoreError::Invalid {
                 field: field.to_string(),
             },

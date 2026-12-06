@@ -50,6 +50,9 @@ exact manual checks for the phone.
 - **Scanner** (`ui/ScanScreen.kt`): CameraX preview + ImageAnalysis → zxing-cpp (`EAN_UPC`); a code must be read
   twice in a row. Lookup order (`AppViewModel.lookupBarcode`): saved food by barcode → OFF → complete: save and
   open the amount sheet; incomplete: food editor with the OFF draft; unknown/offline: "add from label".
+- **Recipes** (`core/store/src/recipes.rs`, `core/ffi/src/recipes.rs`, `ui/RecipeEditor.kt`): ingredients are
+  foods + raw grams; nutrition is computed on read (never stored), so editing an ingredient food updates the
+  recipe. Add food lists recipes and logs them via `log_recipe` (a snapshot like any entry).
 - Planned crates: `backup`.
 
 ## Data rules
@@ -133,3 +136,8 @@ UniFFI 0.33, JNA 5.19.1, CameraX 1.7.0, zxing-cpp android 3.2.1.
   APK and hands it to the Android installer (needs INTERNET + REQUEST_INSTALL_PACKAGES). It can be turned off
   in settings and only contacts GitHub. Plus `scripts/release.sh` to build and publish a release in one
   command. Keep signing with `~/.android/debug.keystore` so updates install over the old app and keep the data.
+- 2026-12-06 (M6): Recipe per 100 g = sum of the raw ingredients ÷ cooked weight (or the ingredients' total
+  weight when no cooked weight is given). Portions (optional) add a "portion" serving = cooked weight ÷ portions.
+  Recipe nutrition is computed when read, not stored; log entries keep their snapshot. A food used as an
+  ingredient can't be deleted (`CoreError::InUse`, shown as a plain message). No schema change: the recipe
+  tables were already in migration 0001.

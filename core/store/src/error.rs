@@ -11,6 +11,8 @@ pub enum Error {
     NotFound,
     /// A value the store refuses to save (e.g. grams ≤ 0). The string names the field.
     Invalid(&'static str),
+    /// Can't delete: something still uses it (e.g. a food that is a recipe ingredient).
+    InUse,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -27,6 +29,7 @@ impl fmt::Display for Error {
             }
             Error::NotFound => write!(f, "not found"),
             Error::Invalid(field) => write!(f, "invalid value: {field}"),
+            Error::InUse => write!(f, "still in use"),
         }
     }
 }

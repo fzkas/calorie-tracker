@@ -295,7 +295,7 @@ fn meal_view(m: &Meal) -> MealView {
     }
 }
 
-fn entry_view(e: LogEntry) -> LogEntryView {
+pub(crate) fn entry_view(e: LogEntry) -> LogEntryView {
     let (kind, food_id, recipe_id) = match e.source {
         LogSource::Food { food_id } => (EntryKind::Food, food_id, None),
         LogSource::Recipe { recipe_id } => (EntryKind::Recipe, None, recipe_id),
@@ -341,7 +341,7 @@ fn entry_from_view(v: &LogEntryView) -> Result<LogEntry, CoreError> {
     })
 }
 
-fn serving_arg(label: &Option<String>, count: Option<f64>) -> Option<(&str, f64)> {
+pub(crate) fn serving_arg(label: &Option<String>, count: Option<f64>) -> Option<(&str, f64)> {
     label.as_deref().zip(count)
 }
 

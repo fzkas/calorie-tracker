@@ -184,6 +184,14 @@ impl Store {
 
     /// Deletes a food. Log entries keep their snapshot and lose the link. Fails if a recipe uses it.
     pub fn delete_food(&self, id: i64) -> Result<()> {
+        let used: bool = self.conn.query_row(
+            "SELECT count(*) > 0 FROM recipe_ingredients WHERE food_id = ?1",
+            [id],
+            |r| r.get(0),
+        )?;
+        if used {
+            return Err(Error::InUse);
+        }
         if self.conn.execute("DELETE FROM foods WHERE id = ?1", [id])? == 0 {
             return Err(Error::NotFound);
         }

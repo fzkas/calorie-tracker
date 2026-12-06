@@ -65,6 +65,7 @@ fun CoreException.describe(): String =
         is CoreException.SchemaTooNew -> stringResource(R.string.error_schema_too_new)
         is CoreException.NotFound -> stringResource(R.string.error_not_found)
         is CoreException.Invalid -> stringResource(R.string.error_invalid, field)
+        is CoreException.InUse -> stringResource(R.string.error_in_use)
     }
 
 /** Same as [describe], for use outside composition (e.g. snackbars). */
@@ -74,6 +75,7 @@ fun CoreException.describe(context: android.content.Context): String =
         is CoreException.SchemaTooNew -> context.getString(R.string.error_schema_too_new)
         is CoreException.NotFound -> context.getString(R.string.error_not_found)
         is CoreException.Invalid -> context.getString(R.string.error_invalid, field)
+        is CoreException.InUse -> context.getString(R.string.error_in_use)
     }
 
 /** The meal's own name, or the translated built-in name. */

@@ -434,10 +434,22 @@ private fun EntrySheet(
 ) {
     val context = LocalContext.current
     val oldGrams = entry.grams
-    var servings by remember { mutableStateOf(if (entry.foodId == null) emptyList<ServingView>() else null) }
-    LaunchedEffect(entry.foodId) {
-        val id = entry.foodId ?: return@LaunchedEffect
-        servings = try { vm.call { it.food(id).servings } } catch (e: CoreException) { emptyList() }
+    var servings by remember {
+        mutableStateOf(if (entry.foodId == null && entry.recipeId == null) emptyList<ServingView>() else null)
+    }
+    LaunchedEffect(entry.foodId, entry.recipeId) {
+        val food = entry.foodId
+        val recipe = entry.recipeId
+        servings =
+            try {
+                when {
+                    food != null -> vm.call { it.food(food).servings }
+                    recipe != null -> vm.call { it.recipe(recipe).servings }
+                    else -> return@LaunchedEffect
+                }
+            } catch (e: CoreException) {
+                emptyList()
+            }
     }
     fun undoable(messageRes: Int, vararg args: Any): (Any?) -> SnackbarRequest =
         { before ->
